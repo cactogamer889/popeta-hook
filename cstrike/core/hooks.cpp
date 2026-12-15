@@ -310,7 +310,9 @@ static void double_tap()
 	if (!C_GET(bool, Vars.bRageEnable) || !C_GET(bool, Vars.bDoubletap))
 		return;
 
+	static bool s_bLogDt = false;
 	C_CSWeaponBaseGun* active_weapon = SDK::LocalPawn->GetCurrentWeapon();
+	if (!s_bLogDt) { s_bLogDt = true; L_PRINT(LOG_INFO) << "double_tap: weapon=" << reinterpret_cast<std::uintptr_t>(active_weapon) << " pawn=" << reinterpret_cast<std::uintptr_t>(SDK::LocalPawn); }
 	if (active_weapon == nullptr)
 		return;
 	CUserCmd* cmd = SDK::Cmd;
@@ -329,6 +331,8 @@ static void double_tap()
 	if (cmd->csgoUserCmd.nAttack1StartHistoryIndex > -1)
 		shot_count++;
 
+	if (cmd->csgoUserCmd.inputHistoryField.pRep == nullptr)
+		return;
 	for (int i = 0; i < cmd->csgoUserCmd.inputHistoryField.pRep->nAllocatedSize; i++)
 	{
 		auto input_history = cmd->GetInputHistoryEntry(i);
