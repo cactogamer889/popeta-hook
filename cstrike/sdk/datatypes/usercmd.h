@@ -296,7 +296,12 @@ public:
 		if (subtickMovesField.pRep && subtickMovesField.nCurrentSize < subtickMovesField.pRep->nAllocatedSize)
 			return subtickMovesField.pRep->tElements[subtickMovesField.nCurrentSize++];
 
+		if (!fn_create_new_subtick_move_step)
+			return nullptr;
+
 		CSubtickMoveStep* subtick = fn_create_new_subtick_move_step(nullptr);
+		if (!subtick)
+			return nullptr;
 		subtickMovesField.add(subtick);
 
 		return subtick;
@@ -377,12 +382,18 @@ static_assert(sizeof(CInButtonState) == 0x20);
 class CUserCmd
 {
 public:
-	MEM_PAD(0x18); // 0x0 vtable + pad
-	CCSGOUserCmdPB csgoUserCmd; // 0x18
-	CInButtonState nButtons; // 0x60
-	MEM_PAD(0x20);
-	bool bHasBeenPredicted; // 0xA0
-	MEM_PAD(0xF);
+	// vtbl+has uso: vfptr 0x0, command_number int64 0x8, pb 0x10 (0x48)
+	void* pVTable; // 0x0
+	std::int64_t nCommandNumber; // 0x8
+	CCSGOUserCmdPB csgoUserCmd; // 0x10
+	CInButtonState nButtons; // 0x58
+	MEM_PAD(0x8); // 0x78
+	double flLastServerTime; // 0x80
+	bool bHasBeenPredicted; // 0x88
+	MEM_PAD(0x3);
+	std::int32_t nFlag; // 0x8C
+	std::int32_t nCmdType; // 0x90
+	MEM_PAD(0x4); // 0x94
 
 	CCSGOInputHistoryEntryPB* GetInputHistoryEntry(int nIndex)
 	{
@@ -456,4 +467,8 @@ public:
 		}
 	}
 };
-static_assert(sizeof(CUserCmd) == 0xB0);
+static_assert(sizeof(CUserCmd) == 0x98);
+static_assert(offsetof(CUserCmd, nCommandNumber) == 0x8);
+static_assert(offsetof(CUserCmd, csgoUserCmd) == 0x10);
+static_assert(offsetof(CUserCmd, nButtons) == 0x58);
+static_assert(offsetof(CUserCmd, bHasBeenPredicted) == 0x88);

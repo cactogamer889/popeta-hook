@@ -4,13 +4,8 @@
 
 CUserCmd* CCSGOInput::GetUserCmd()
 {
-	// cs2-universal-offsets build14201 chain (disasm-verified):
-	// GetUserCmdSequence = manager()+0x5910; GetControllerCmd(rcx, seq) = slot seq%150*0x98 validated by [slot+8]==seq.
-	using GetUserCmdSequenceFn = unsigned int(__fastcall*)(int);
-	static auto GetUserCmdSequence = reinterpret_cast<GetUserCmdSequenceFn>(MEM::FindPattern(CLIENT_DLL, PATTERNS::GET_USER_CMD_BASE_OFFSET));
-	if (!GetUserCmdSequence)
-		return nullptr;
-
+	// Slot lookup do jogo: GetControllerCmd(controller, seq) valida
+	// cmd->nCommandNumber@+0x8 == seq (ring 150 x 0x98).
 	using GetControllerCmdFn = CUserCmd*(__fastcall*)(void*, unsigned int);
 	static auto GetControllerCmd = reinterpret_cast<GetControllerCmdFn>(MEM::FindPattern(CLIENT_DLL, PATTERNS::GET_USER_CMD_ARRAY));
 	if (!GetControllerCmd)
@@ -20,6 +15,20 @@ CUserCmd* CCSGOInput::GetUserCmd()
 	if (!controller)
 		return nullptr;
 
-	const unsigned int sequenceNumber = GetUserCmdSequence(-1);
-	return GetControllerCmd(controller, sequenceNumber);
+	// seq atual direto do CCSGOInput (blegacyatt get_current), sem chamar fn do meio.
+	if (reinterpret_cast<std::uintptr_t>(this) < 0x10000)
+		return nullptr;
+
+	const int commandNumber = *reinterpret_cast<const int*>(reinterpret_cast<std::uintptr_t>(this) + kCommandNumber);
+	if (commandNumber <= 0)
+		return nullptr;
+
+	auto* cmd = GetControllerCmd(controller, static_cast<unsigned int>(commandNumber));
+	if (!cmd || reinterpret_cast<std::uintptr_t>(cmd) < 0x10000)
+		return nullptr;
+
+	if (cmd->nCommandNumber != commandNumber)
+		return nullptr;
+
+	return cmd;
 }

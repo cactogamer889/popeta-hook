@@ -625,6 +625,8 @@ void F::RAGEBOT::RAGE::OnMove(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd, CCSPlaye
 		return;
 
 	CMsgQAngle* viewAngle = pInputEntry->CreateQAngle();
+	if (viewAngle == nullptr)
+		return;
 	viewAngle->angValue = aimAngle;
 	if (C_GET(bool, Vars.bHideshots))
 		viewAngle->angValue.x += 40;
@@ -632,11 +634,15 @@ void F::RAGEBOT::RAGE::OnMove(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd, CCSPlaye
 	pInputEntry->pViewAngles->nCachedBits = 64424509447;
 
 	CCSGOInterpolationInfoPB_CL* cl_interp = pInputEntry->CreateInterpCL();
+	if (cl_interp == nullptr)
+		return;
 	cl_interp->flFraction = frac;
 	cl_interp->nCachedBits = 21474836481;
 	pInputEntry->cl_interp = cl_interp;
 
 	CCSGOInterpolationInfoPB* sv_interp0 = pInputEntry->CreateInterp();
+	if (sv_interp0 == nullptr)
+		return;
 	sv_interp0->flFraction = 0.f;
 	sv_interp0->nSrcTick = tick - 2;
 	sv_interp0->nDstTick = tick - 1;
@@ -644,6 +650,8 @@ void F::RAGEBOT::RAGE::OnMove(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd, CCSPlaye
 	pInputEntry->sv_interp0 = sv_interp0;
 
 	CCSGOInterpolationInfoPB* sv_interp1 = pInputEntry->CreateInterp();
+	if (sv_interp1 == nullptr)
+		return;
 	sv_interp1->flFraction = 0.f;
 	sv_interp1->nSrcTick = tick - 1;
 	sv_interp1->nDstTick = tick;
@@ -651,6 +659,8 @@ void F::RAGEBOT::RAGE::OnMove(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd, CCSPlaye
 	pInputEntry->sv_interp1 = sv_interp1;
 
 	CCSGOInterpolationInfoPB* player_interp = pInputEntry->CreateInterp();
+	if (player_interp == nullptr)
+		return;
 	player_interp->flFraction = MATH::Max(cl_interp->flFraction - 0.05f, 0.f);
 	player_interp->nSrcTick = tick - 1;
 	player_interp->nDstTick = tick;
