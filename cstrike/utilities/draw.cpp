@@ -519,6 +519,8 @@ bool D::OnWndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 	if (IPT::IsKeyReleased(C_GET(unsigned int, Vars.nMenuKey)))
 	{
 		MENU::bMainWindowOpened = !MENU::bMainWindowOpened;
+		// ponytail: bisect 1x por toggle — prova WndProc recebe a tecla
+		{ static int s_t{}; if (s_t++ < 4) L_PRINT(LOG_INFO) << "menu toggle opened=" << MENU::bMainWindowOpened << " key=" << C_GET(unsigned int, Vars.nMenuKey); }
 		// update animation
 		MENU::animMenuDimBackground.Switch();
 

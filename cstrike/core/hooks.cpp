@@ -456,6 +456,8 @@ bool CS_FASTCALL H::CreateMove(CCSGOInput* pInput, int nSlot, float flInputSampl
 
 bool CS_FASTCALL H::MouseInputEnabled(void* pThisptr)
 {
+	// ponytail: bisect 1x — se nunca imprimir, vtable23 nao dispara nesta build
+	{ static bool s_m{}; if (!s_m) { s_m = true; L_PRINT(LOG_INFO) << "MouseInputEnabled hook FIRED opened=" << MENU::bMainWindowOpened; } }
 	const auto oMouseInputEnabled = hkMouseInputEnabled.GetOriginal();
 	if (oMouseInputEnabled == nullptr)
 		return true;
@@ -508,11 +510,14 @@ void CS_FASTCALL H::DrawObject(void* pAnimatableSceneObjectDesc, void* pDx11, CM
 
 void* CS_FASTCALL H::IsRelativeMouseMode(void* pThisptr, bool bActive)
 {
+	// ponytail: bisect 1x
+	{ static bool s_r1{}; if (!s_r1) { s_r1 = true; L_PRINT(LOG_INFO) << "IsRelative start active=" << bActive << " opened=" << MENU::bMainWindowOpened; } }
 	const auto oIsRelativeMouseMode = hkIsRelativeMouseMode.GetOriginal();
 	if (oIsRelativeMouseMode == nullptr)
 		return nullptr;
 
 	MENU::bMainActive = bActive;
+	{ static bool s_r{}; if (!s_r) { s_r = true; L_PRINT(LOG_INFO) << "IsRelativeMouseMode hook FIRED active=" << bActive << " opened=" << MENU::bMainWindowOpened; } }
 
 	if (MENU::bMainWindowOpened)
 		return oIsRelativeMouseMode(pThisptr, false);
