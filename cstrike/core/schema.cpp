@@ -59,47 +59,36 @@ bool SCHEMA::Setup(const wchar_t* wszFileName, const char* /*szModuleName*/)
 	int nTotalFields = 0;
 	for (const char* szModule : kModules)
 	{
-		__try
+		CSchemaSystemTypeScope* pScope = I::SchemaSystem->FindTypeScopeForModule(szModule);
+		if (pScope == nullptr)
+			continue;
+		auto* pEntries = pScope->pDeclaredClasses;
+		const auto uCount = pScope->uNumDeclaredClasses;
+		if (pEntries == nullptr || uCount <= 0 || uCount > 200000)
+			continue;
+		int nClasses = 0, nFields = 0;
+		for (int i = 0; i < uCount; ++i)
 		{
-			CSchemaSystemTypeScope* pScope = I::SchemaSystem->FindTypeScopeForModule(szModule);
-			if (pScope == nullptr)
+			CSchemaDeclaredClass* pDeclared = pEntries[i].pDeclaredClass;
+			if (pDeclared == nullptr) continue;
+			CSchemaClassBinding* pClass = pDeclared->pClass;
+			if (pClass == nullptr || pClass->szName == nullptr || pClass->pFields == nullptr || pClass->uNumFields <= 0 || pClass->uNumFields > 10000)
 				continue;
-			auto* pEntries = pScope->pDeclaredClasses;
-			const auto uCount = pScope->uNumDeclaredClasses;
-			if (pEntries == nullptr || uCount <= 0 || uCount > 200000)
-				continue;
-			int nClasses = 0, nFields = 0;
-			for (int i = 0; i < uCount; ++i)
+			++nClasses;
+			for (int f = 0; f < pClass->uNumFields; ++f)
 			{
-				__try
-				{
-					CSchemaDeclaredClass* pDeclared = pEntries[i].pDeclaredClass;
-					if (pDeclared == nullptr) continue;
-					CSchemaClassBinding* pClass = pDeclared->pClass;
-					if (pClass == nullptr || pClass->szName == nullptr || pClass->pFields == nullptr || pClass->uNumFields <= 0 || pClass->uNumFields > 10000)
-						continue;
-					++nClasses;
-					for (int f = 0; f < pClass->uNumFields; ++f)
-					{
-						CSchemaField& field = pClass->pFields[f];
-						if (field.szName == nullptr) continue;
-						const std::uint32_t off = static_cast<std::uint32_t>(field.uOffset);
-						char key[512];
-						std::snprintf(key, sizeof(key), "%s->%s", pClass->szName, field.szName);
-						g_SchemaData.push_back(SchemaData_t{ FNV1A::Hash(key), off });
-						++nFields;
-						if (fp) std::fprintf(fp, "%s = 0x%X\n", key, off);
-					}
-				}
-				__except (EXCEPTION_EXECUTE_HANDLER) { continue; }
+				CSchemaField& field = pClass->pFields[f];
+				if (field.szName == nullptr) continue;
+				const std::uint32_t off = static_cast<std::uint32_t>(field.uOffset);
+				char key[512];
+				std::snprintf(key, sizeof(key), "%s->%s", pClass->szName, field.szName);
+				g_SchemaData.push_back(SchemaData_t{ FNV1A::Hash(key), off });
+				++nFields;
+				if (fp) std::fprintf(fp, "%s = 0x%X\n", key, off);
 			}
-			nTotalClasses += nClasses; nTotalFields += nFields;
-			L_PRINT(LOG_INFO) << CS_XOR("found \"") << nClasses << CS_XOR("\" schema classes and \"") << nFields << CS_XOR("\" fields in module: ") << szModule;
 		}
-		__except (EXCEPTION_EXECUTE_HANDLER)
-		{
-			L_PRINT(LOG_WARNING) << CS_XOR("schema module crashed: ") << szModule;
-		}
+		nTotalClasses += nClasses; nTotalFields += nFields;
+		L_PRINT(LOG_INFO) << CS_XOR("found \"") << nClasses << CS_XOR("\" schema classes and \"") << nFields << CS_XOR("\" fields in module: ") << szModule;
 	}
 	if (fp) std::fclose(fp);
 	L_PRINT(LOG_INFO) << CS_XOR("schema total: ") << nTotalClasses << CS_XOR(" classes, ") << nTotalFields << CS_XOR(" fields");

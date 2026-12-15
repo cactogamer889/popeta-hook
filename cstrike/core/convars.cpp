@@ -1,4 +1,4 @@
-﻿#include "convars.h"
+#include "convars.h"
 
 #include "interfaces.h"
 #include "../sdk/interfaces/ienginecvar.h"
@@ -33,14 +33,15 @@ static inline void WriteConVarType(HANDLE hFile, const std::uint16_t nType)
 static inline bool SafeStr(const char* s, std::size_t maxLen = 1024)
 {
 	if (s == nullptr) return false;
-	__try { volatile char c = s[0]; (void)c; const std::size_t n = CRT::StringLength(s); return n > 0 && n < maxLen; }
-	__except (1) { return false; }
+	const std::size_t n = CRT::StringLength(s);
+	return n > 0 && n < maxLen;
 }
 
 static inline void SafeWriteCStr(HANDLE hFile, const char* s)
 {
-	__try { if (!SafeStr(s)) return; const std::size_t len = CRT::StringLength(s); ::WriteFile(hFile, s, static_cast<DWORD>(len), nullptr, nullptr); }
-	__except (1) { }
+	if (!SafeStr(s)) return;
+	const std::size_t len = CRT::StringLength(s);
+	::WriteFile(hFile, s, static_cast<DWORD>(len), nullptr, nullptr);
 }
 
 static inline void WriteConVarValue(HANDLE hFile, CConVar* pConVar)
@@ -84,21 +85,17 @@ bool CONVAR::Dump(const wchar_t* wszFileName)
 	int nCount = 0;
 	I::Cvar->ForEach([&](CConVar* pConVar)
 	{
-		__try
-		{
-			if (pConVar == nullptr || !SafeStr(pConVar->szName, 256))
-				return;
+		if (pConVar == nullptr || !SafeStr(pConVar->szName, 256))
+			return;
 
-			WriteConVarType(hOutFile, (std::uint16_t)pConVar->nType);
-			SafeWriteCStr(hOutFile, pConVar->szName);
-			::WriteFile(hOutFile, CS_XOR(" = "), 3U, nullptr, nullptr);
-			WriteConVarValue(hOutFile, pConVar);
-			::WriteFile(hOutFile, CS_XOR(" // "), 4U, nullptr, nullptr);
-			SafeWriteCStr(hOutFile, pConVar->szDescription);
-			::WriteFile(hOutFile, CS_XOR("\n"), 1U, nullptr, nullptr);
-			++nCount;
-		}
-		__except (1) { }
+		WriteConVarType(hOutFile, (std::uint16_t)pConVar->nType);
+		SafeWriteCStr(hOutFile, pConVar->szName);
+		::WriteFile(hOutFile, CS_XOR(" = "), 3U, nullptr, nullptr);
+		WriteConVarValue(hOutFile, pConVar);
+		::WriteFile(hOutFile, CS_XOR(" // "), 4U, nullptr, nullptr);
+		SafeWriteCStr(hOutFile, pConVar->szDescription);
+		::WriteFile(hOutFile, CS_XOR("\n"), 1U, nullptr, nullptr);
+		++nCount;
 	});
 
 	CRT::String_t<64> szTotal(CS_XOR("\nresolved: %d\n"), nCount);
