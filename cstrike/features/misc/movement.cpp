@@ -60,8 +60,36 @@ void F::MISC::MOVEMENT::BunnyHop(CUserCmd* pCmd, C_CSPlayerPawn* pLocalPawn)
 	if (!C_GET(bool, Vars.bAutoBHop) || CONVAR::sv_autobunnyhopping->value.i1)
 		return;
 
-	if (pCmd->nButtons.nValue & IN_JUMP && pLocalPawn->GetFlags() & FL_ONGROUND)
-		pCmd->nButtons.nValue &= ~IN_JUMP;
+	// no ar nao publica jump: server ignora e o step suja o cmd (blegacy bhop)
+	if (!(pLocalPawn->GetFlags() & FL_ONGROUND))
+		return;
+
+	// server le botoes do base PB, nao do inline: subtick step em when=0 + 3 masks do CInButtonStatePB (blegacy bhop.cpp)
+	CBaseUserCmdPB* pBaseCmd = pCmd->csgoUserCmd.pBaseCmd;
+	if (pBaseCmd == nullptr)
+		return;
+
+	auto* subtick = pBaseCmd->AddSubtickMove();
+	if (subtick != nullptr)
+	{
+		subtick->nButton = IN_JUMP;
+		subtick->bPressed = true;
+		subtick->flWhen = 0.f;
+		subtick->SetBits(ESubtickMoveStepBits::MOVESTEP_BITS_BUTTON);
+		subtick->SetBits(ESubtickMoveStepBits::MOVESTEP_BITS_PRESSED);
+		subtick->SetBits(ESubtickMoveStepBits::MOVESTEP_BITS_WHEN);
+	}
+
+	if (pBaseCmd->pInButtonState != nullptr)
+	{
+		pBaseCmd->pInButtonState->nValue |= IN_JUMP;
+		pBaseCmd->pInButtonState->nValueChanged |= IN_JUMP;
+		pBaseCmd->pInButtonState->nValueScroll |= IN_JUMP;
+		pBaseCmd->pInButtonState->SetBits(EButtonStatePBBits::BUTTON_STATE_PB_BITS_BUTTONSTATE1);
+		pBaseCmd->pInButtonState->SetBits(EButtonStatePBBits::BUTTON_STATE_PB_BITS_BUTTONSTATE2);
+		pBaseCmd->pInButtonState->SetBits(EButtonStatePBBits::BUTTON_STATE_PB_BITS_BUTTONSTATE3);
+		pBaseCmd->SetBits(EBaseCmdBits::BASE_BITS_BUTTONPB);
+	}
 }
 
 void F::MISC::MOVEMENT::JumpBug(CUserCmd* pCmd, C_CSPlayerPawn* pLocalPawn)

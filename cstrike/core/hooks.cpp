@@ -334,7 +334,7 @@ static void double_tap()
 
 	if (cmd->csgoUserCmd.inputHistoryField.pRep == nullptr)
 		return;
-	for (int i = 0; i < cmd->csgoUserCmd.inputHistoryField.pRep->nAllocatedSize; i++)
+	for (int i = 0; i < cmd->csgoUserCmd.inputHistoryField.nCurrentSize; i++)
 	{
 		auto input_history = cmd->GetInputHistoryEntry(i);
 		if (input_history == nullptr)
