@@ -77,7 +77,8 @@ static QAngle_t angCorrectionView = {};
 void AutomaticWeapons(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd)
 {
 	// ponytail: sem pawn vivo (team-select) nao toca weapon — era freeze sem toggle nenhum
-	if (SDK::LocalPawn == nullptr || SDK::LocalController == nullptr || !SDK::LocalController->IsPawnAlive())
+	// ponytail: vdata schema so e valido com pawn ja spawnado; sem team tambem pula
+	if (SDK::LocalPawn == nullptr || SDK::LocalController == nullptr || !SDK::LocalController->IsPawnAlive() || SDK::LocalPawn->GetHealth() <= 0)
 		return;
 	C_CSWeaponBaseGun* current_weapon = SDK::LocalPawn->GetCurrentWeapon();
 	if (current_weapon == nullptr)
