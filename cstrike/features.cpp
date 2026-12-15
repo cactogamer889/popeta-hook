@@ -68,6 +68,8 @@ void F::OnPresent()
 
 void F::OnFrameStageNotify(int nStage)
 {
+	// ponytail: heartbeat 1/500 + log em stage novo — ultima linha antes do crash = contexto
+	{ static int s_fs{}; static int s_prev{-1}; if (nStage != s_prev || (++s_fs % 500 == 0)) { s_prev = nStage; L_PRINT(LOG_INFO) << "FSN stage=" << nStage << " n=" << s_fs; } }
 	F::VISUALS::OnFrame(nStage);
 }
 
@@ -80,7 +82,10 @@ void AutomaticWeapons(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd)
 	if (current_weapon == nullptr)
 		return;
 
+	// ponytail: transicao 1x por arma — se crashar apos weapon ok sem vdata ok, VData offset e o culprit
+	{ static void* s_prev{}; if ((void*)current_weapon != s_prev) { L_PRINT(LOG_INFO) << "AutoWep weapon " << (void*)current_weapon; s_prev = (void*)current_weapon; } }
 	CCSWeaponBaseVData* vdata = current_weapon->GetWeaponVData();
+	{ static bool s_v{}; if (!s_v) { s_v = true; L_PRINT(LOG_INFO) << "AutoWep vdata_done v=" << (void*)vdata; } }
 	if (vdata == nullptr)
 		return;
 

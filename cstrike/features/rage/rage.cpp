@@ -548,6 +548,8 @@ void F::RAGEBOT::RAGE::AutoRevolver(C_CSPlayerPawn* pLocalPawn, CUserCmd* pCmd)
 	#define ARSTEP(n,x) static bool s_ars_##n{}; if(!s_ars_##n){s_ars_##n=true;L_PRINT(LOG_INFO)<<"AutoRev: " #n<<" "<<x;}
 	ARSTEP(pawn,(void*)pLocalPawn)
 	C_CSWeaponBaseGun* pWeapon = pLocalPawn->GetCurrentWeapon();
+	// ponytail: transicao real (nao 1x) — imprime so quando arma muda (null<->valida ou troca de arma)
+	{ static void* s_prev{}; if ((void*)pWeapon != s_prev) { L_PRINT(LOG_INFO) << "AutoRev weapon_change " << s_prev << " -> " << (void*)pWeapon; s_prev = (void*)pWeapon; } }
 	ARSTEP(weapon_done,(void*)pWeapon)
 	if (pWeapon == nullptr)
 		return;

@@ -449,6 +449,8 @@ bool CS_FASTCALL H::CreateMove(CCSGOInput* pInput, int nSlot, float flInputSampl
 	//if (CRC::CalculateCRC(pBaseCmd) == true)
 	//	CRC::Apply(SDK::Cmd);
 
+	// ponytail: heartbeat — prova frames continuos apos arma valida
+	{ static int s_hb{}; if (++s_hb % 500 == 0) L_PRINT(LOG_INFO) << "CreateMove heartbeat n=" << s_hb; }
 	double_tap();
 	{ static bool s_dtDone{}; if (!s_dtDone) { s_dtDone = true; L_PRINT(LOG_INFO) << "CreateMove stage: double_tap done"; } }
 	return bResult;
