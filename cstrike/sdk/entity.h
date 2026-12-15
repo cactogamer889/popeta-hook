@@ -376,14 +376,20 @@ public:
 	SCHEMA_ADD_FIELD(float, GetUpMove, "CPlayer_MovementServices->m_flUpMove");
 	SCHEMA_ADD_OFFSET(float, GetSurfaceFriction, 0x1FC);
 
-	void SetPredictionCommand()//(CUserCmd* pCmd)
+	// SENSICAL RECODE (mesma base, mais nova): SetPredCmd = vt39(pCmd), RunCommand = vt26(pCmd), Reset = vt40()
+	void RunCommand(CUserCmd* pCmd)
 	{
-		MEM::CallVFunc<void*, 34U>(this);
+		MEM::CallVFunc<void, 26U>(this, pCmd);
+	}
+
+	void SetPredictionCommand(CUserCmd* pCmd)
+	{
+		MEM::CallVFunc<void, 39U>(this, pCmd);
 	}
 
 	void ResetPredictionCommand()
 	{
-		MEM::CallVFunc<void*, 35U>(this);
+		MEM::CallVFunc<void, 40U>(this);
 	}
 };
 

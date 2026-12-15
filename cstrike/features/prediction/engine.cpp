@@ -8,6 +8,7 @@
 #include "../../sdk/interfaces/cgameentitysystem.h"
 #include "../../sdk/interfaces/ccsgoinput.h"
 #include "../../features/misc/movement.h"
+#include "../../utilities/log.h"
 
 class C_CSWeaponBaseGun;
 class IGameResourceService;
@@ -68,12 +69,18 @@ void CPredictionSystem::Begin(CCSGOInput* pInput, CUserCmd* pUserCmd)
 	I::Prediction->bFirstPrediction = false;
 	I::Prediction->InPrediction = true;
 
-	pMovementServices->SetPredictionCommand(); //(pUserCmd);
-	SDK::LocalController->GetCurrentCommand() = pUserCmd;
+	// ponytail: granular bisect 1x dentro Begin — ultima tag = crasha com pawn vivo
+	#define PSTEP(n) static bool s_ps_##n{}; if(!s_ps_##n){s_ps_##n=true;L_PRINT(LOG_INFO)<<"predBegin: " #n;}
+	PSTEP(setpred_start)
+	pMovementServices->SetPredictionCommand(pUserCmd);
+	PSTEP(setpred_done) PSTEP(runcmd_start)
+	pMovementServices->RunCommand(pUserCmd);
+	PSTEP(runcmd_done) PSTEP(runpred_start)
 
 	// update prediction
 	if (pNetworkGameClient->bShouldPredict && pNetworkGameClient->nDeltaTick > 0 && pNetworkGameClient->nSomePredictionTick > 0)
 		RunPrediction(pNetworkGameClient, client_command_tick);
+	PSTEP(runpred_done)
 
 	// restore tickbase
 	SDK::LocalController->GetTickBase() = predictionData.nTickBase;
