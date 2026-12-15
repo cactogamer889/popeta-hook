@@ -440,9 +440,8 @@ bool CS_FASTCALL H::CreateMove(CCSGOInput* pInput, int nSlot, float flInputSampl
 	//if (CRC::CalculateCRC(pBaseCmd) == true)
 	//	CRC::Apply(SDK::Cmd);
 
-	if (!s_bLogDone) { }
 	double_tap();
-	if (!s_bLogEnd) { s_bLogEnd = true; L_PRINT(LOG_INFO) << "CreateMove stage: double_tap done"; }
+	if (!s_bLogD0) { s_bLogD0 = true; L_PRINT(LOG_INFO) << "CreateMove stage: double_tap done"; }
 	return bResult;
 }
 
