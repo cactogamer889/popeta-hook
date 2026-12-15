@@ -1,0 +1,14 @@
+.vs/
+build/
+intermediate/
+*.user
+*.suo
+*.pdb
+*.ilk
+*.obj
+*.exp
+*.lib
+x64/
+Debug/
+Release/
+Release2/
