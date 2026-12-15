@@ -24,6 +24,7 @@
 #include <DirectXMath.h>
 #include "rage.h"
 #include "../../utilities/inputsystem.h"
+#include "../../utilities/log.h"
 
 void F::RAGEBOT::ANTIAIM::OnMove(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd, CCSPlayerController* pLocalController, C_CSPlayerPawn* pLocalPawn)
 {
@@ -39,8 +40,12 @@ void F::RAGEBOT::ANTIAIM::OnMove(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd, CCSPl
 	int32_t ms_y = pBaseCmd->nMousedX;
 	int32_t ms_x = pBaseCmd->nMousedY;
 
+	// ponytail: bisect 1x — ultima tag = crasha aqui dentro
+	#define AST(n) static bool s_ast_##n{}; if(!s_ast_##n){s_ast_##n=true;L_PRINT(LOG_INFO)<<"ANTIAIM: " #n;}
+	AST(should_start)
 	if (!ShouldRunAntiAim(pCmd, pBaseCmd, pLocalController, pLocalPawn))
 		return;
+	AST(should_done) AST(target_start)
 
 	// -2182423346297399750336966557899.f for fake up, INT_MIN for fake down
 	float targetYaw = pBaseCmd->pViewAngles->angValue.y + 180;

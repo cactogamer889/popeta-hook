@@ -32,6 +32,7 @@
 
 // used: cheat SDK
 #include "../../core/sdk.h"
+#include "../../utilities/log.h"
 
 // used: setting binds
 #include "../../utilities/inputsystem.h"
@@ -585,8 +586,13 @@ void F::RAGEBOT::RAGE::OnMove(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd, CCSPlaye
 	if (!C_GET(bool, Vars.bRageEnable))
 		return;
 
+	// ponytail: bisect 1x dentro RAGE::OnMove
+	#define RST(n) static bool s_rst_##n{}; if(!s_rst_##n){s_rst_##n=true;L_PRINT(LOG_INFO)<<"RAGE: " #n;}
+	RST(autorev_start)
 	AutoRevolver(pLocalPawn, pCmd);
+	RST(autorev_done) RST(pick_start)
 	PickScanTarget(pLocalController, pLocalPawn);
+	RST(pick_done)
 
 	C_CSPlayerPawn* target = I::GameResourceService->pGameEntitySystem->Get<C_CSPlayerPawn>(scanTarget.entity);
 	if (target == nullptr || target->GetHealth() < 1)
