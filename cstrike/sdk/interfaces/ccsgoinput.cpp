@@ -16,10 +16,10 @@ CUserCmd* CCSGOInput::GetUserCmd()
 	static bool s_bLoggedNull = false;
 	if (!controller)
 	{
-		if (!s_bLoggedNull) { s_bLoggedNull = true; L_PRINT(LOG_INFO) << "GetUserCmd: controller nullptr, seq=" << commandNumber << " GetControllerCmd=" << (void*)GetControllerCmd; }
+		if (!s_bLoggedNull) { s_bLoggedNull = true; L_PRINT(LOG_INFO) << "GetUserCmd: controller nullptr, this=" << reinterpret_cast<std::uintptr_t>(this) << " seq=" << commandNumber; }
 		return nullptr;
 	}
 	auto* result = GetControllerCmd(controller, static_cast<unsigned int>(commandNumber));
-	if (!result && !s_bLoggedNull) { s_bLoggedNull = true; L_PRINT(LOG_INFO) << "GetUserCmd: GetControllerCmd nullptr, ctrl=" << (void*)controller << " seq=" << commandNumber; }
+	if (!result && !s_bLoggedNull) { s_bLoggedNull = true; L_PRINT(LOG_INFO) << "GetUserCmd: GetControllerCmd nullptr, this=" << reinterpret_cast<std::uintptr_t>(this) << " ctrl=" << reinterpret_cast<std::uintptr_t>(controller) << " seq=" << commandNumber << " vtbl=" << *reinterpret_cast<std::uintptr_t*>(this); }
 	return result;
 }
