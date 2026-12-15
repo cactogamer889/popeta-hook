@@ -376,28 +376,44 @@ bool CS_FASTCALL H::CreateMove(CCSGOInput* pInput, int nSlot, float flInputSampl
 	const bool bResult = oCreateMove(pInput, nSlot, flInputSampleTime, bActive);
 	if (!bActive)
 		return bResult;
+	static bool s_bLogGate = false, s_bLogCmd = false, s_bLogBase = false, s_bLogCtrl = false, s_bLogPawn = false;
 	if (I::Engine == nullptr || !I::Engine->IsConnected() || !I::Engine->IsInGame())
+	{
+		if (!s_bLogGate) { s_bLogGate = true; L_PRINT(LOG_INFO) << "CreateMove gate: engine null/not connected/not in game"; }
 		return bResult;
+	}
 
 	CUserCmd* pCmd = pInput->GetUserCmd();
 	SDK::Cmd = pCmd;
 	I::Input = pInput;
 	if (SDK::Cmd == nullptr)
+	{
+		if (!s_bLogCmd) { s_bLogCmd = true; L_PRINT(LOG_INFO) << "CreateMove gate: GetUserCmd nullptr"; }
 		return bResult;
+	}
 
 	CBaseUserCmdPB* pBaseCmd = SDK::Cmd->csgoUserCmd.pBaseCmd;
 	if (pBaseCmd == nullptr)
+	{
+		if (!s_bLogBase) { s_bLogBase = true; L_PRINT(LOG_INFO) << "CreateMove gate: pBaseCmd nullptr"; }
 		return bResult;
+	}
 
 	SDK::LocalController = CCSPlayerController::GetLocalPlayerController();
 	if (SDK::LocalController == nullptr)
+	{
+		if (!s_bLogCtrl) { s_bLogCtrl = true; L_PRINT(LOG_INFO) << "CreateMove gate: LocalController nullptr"; }
 		return bResult;
+	}
 
 	// ponytail: crash in-game, lobby OK. Bissect: logue 1x antes de cada etapa; ultima linha = crasha.
 	static bool s_bLogRemovals = false, s_bLogBegin = false, s_bLogOnMove = false, s_bLogEnd = false, s_bLogDone = false;
 	SDK::LocalPawn = I::GameResourceService->pGameEntitySystem->Get<C_CSPlayerPawn>(SDK::LocalController->GetPawnHandle());
 	if (SDK::LocalPawn == nullptr)
+	{
+		if (!s_bLogPawn) { s_bLogPawn = true; L_PRINT(LOG_INFO) << "CreateMove gate: LocalPawn nullptr (GetPawnHandle)"; }
 		return bResult;
+	}
 
 	if (!s_bLogRemovals) { s_bLogRemovals = true; L_PRINT(LOG_INFO) << "CreateMove stage: HandleRemovals"; }
 	HandleRemovals(SDK::LocalPawn);
@@ -699,5 +715,4 @@ void CS_FASTCALL H::OnRemoveEntity(CGameEntitySystem* pThis, CEntityInstance* pI
 
 	oOriginal(pThis, pInstance, hHandle);
 }
-
 
