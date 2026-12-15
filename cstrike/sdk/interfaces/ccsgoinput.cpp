@@ -6,12 +6,13 @@
 CUserCmd* CCSGOInput::GetUserCmd()
 {
 	using GetControllerCmdFn = CUserCmd*(__fastcall*)(void*, unsigned int);
-	using GetUserCmdSeqFn = unsigned int(__fastcall*)(int);
+	// GetUserCmdSequence rcx = controller vivo (caller real 0xb67152: mov rcx,rax), nao slot. Passar 0 = crash AV.
+	using GetUserCmdSeqFn = unsigned int(__fastcall*)(void*);
 	static auto GetControllerCmd = reinterpret_cast<GetControllerCmdFn>(MEM::FindPattern(CLIENT_DLL, PATTERNS::GET_USER_CMD_ARRAY));
 	static auto GetUserCmdSequence = reinterpret_cast<GetUserCmdSeqFn>(MEM::FindPattern(CLIENT_DLL, PATTERNS::GET_COMMAND_INDEX_CALL));
 
 	auto controller = CCSPlayerController::GetLocalPlayerController();
-	const unsigned int commandNumber = GetUserCmdSequence(0);
+	const unsigned int commandNumber = controller ? GetUserCmdSequence(controller) : 0U;
 	static bool s_bLoggedNull = false;
 	if (!controller)
 	{
