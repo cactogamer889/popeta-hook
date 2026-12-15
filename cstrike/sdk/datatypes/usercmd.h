@@ -213,28 +213,28 @@ public:
 	{
 		using fOriginal = CMsgQAngle*(CS_FASTCALL*)(void*);
 		static auto oOriginal = reinterpret_cast<fOriginal>(MEM::FindPattern(CLIENT_DLL, PATTERNS::CREATE_QANGLE_MSG));
-		return oOriginal ? oOriginal(pArena) : nullptr;
+		return oOriginal(pArena);
 	}
 
 	CMsgVector* CreateVector(void* pArena = nullptr)
 	{
 		using fOriginal = CMsgVector*(CS_FASTCALL*)(void*);
 		static auto oOriginal = reinterpret_cast<fOriginal>(MEM::FindPattern(CLIENT_DLL, PATTERNS::CREATE_VECTOR_MSG));
-		return oOriginal ? oOriginal(pArena) : nullptr;
+		return oOriginal(pArena);
 	}
 
 	CCSGOInterpolationInfoPB_CL* CreateInterpCL(void* pArena = nullptr)
 	{
 		using fOriginal = CCSGOInterpolationInfoPB_CL*(CS_FASTCALL*)(void*);
 		static auto oOriginal = reinterpret_cast<fOriginal>(MEM::FindPattern(CLIENT_DLL, PATTERNS::CREATE_INTERPCL));
-		return oOriginal ? oOriginal(pArena) : nullptr;
+		return oOriginal(pArena);
 	}
 
 	CCSGOInterpolationInfoPB* CreateInterp(void* pArena = nullptr)
 	{
 		using fOriginal = CCSGOInterpolationInfoPB*(CS_FASTCALL*)(void*);
 		static auto oOriginal = reinterpret_cast<fOriginal>(MEM::FindPattern(CLIENT_DLL, PATTERNS::CREATE_INTERP));
-		return oOriginal ? oOriginal(pArena) : nullptr;
+		return oOriginal(pArena);
 	}
 };
 
@@ -296,12 +296,7 @@ public:
 		if (subtickMovesField.pRep && subtickMovesField.nCurrentSize < subtickMovesField.pRep->nAllocatedSize)
 			return subtickMovesField.pRep->tElements[subtickMovesField.nCurrentSize++];
 
-		if (!fn_create_new_subtick_move_step)
-			return nullptr;
-
 		CSubtickMoveStep* subtick = fn_create_new_subtick_move_step(nullptr);
-		if (!subtick)
-			return nullptr;
 		subtickMovesField.add(subtick);
 
 		return subtick;
@@ -397,8 +392,6 @@ public:
 
 	CCSGOInputHistoryEntryPB* GetInputHistoryEntry(int nIndex)
 	{
-		if (!csgoUserCmd.inputHistoryField.pRep)
-			return nullptr;
 		if (nIndex < 0 || nIndex >= csgoUserCmd.inputHistoryField.pRep->nAllocatedSize || nIndex >= csgoUserCmd.inputHistoryField.nCurrentSize)
 			return nullptr;
 		return csgoUserCmd.inputHistoryField.pRep->tElements[nIndex];
@@ -428,18 +421,12 @@ public:
 		static auto oNewEntry = reinterpret_cast<fNewEntry>(MEM::FindPattern(CLIENT_DLL, PATTERNS::CREATE_INPUT_HISTORY_ENTRY));
 		using fOriginal = CCSGOInputHistoryEntryPB*(CS_FASTCALL*)(void*, CCSGOInputHistoryEntryPB*, bool, const ViewInfo_t*, float, void*);
 		static auto oOriginal = reinterpret_cast<fOriginal>(MEM::FindPattern(CLIENT_DLL, PATTERNS::ADD_INPUT_HISTORY_ENTRY));
-		if (oOriginal == nullptr || oNewEntry == nullptr)
-			return nullptr;
 		CCSGOInputHistoryEntryPB* pEntry = oNewEntry(nullptr);
-		if (pEntry == nullptr)
-			return nullptr;
 		return oOriginal(&csgoUserCmd, pEntry, bActive, &viewInfo, flWhen, pArg6);
 	}
 
 	void ClearInputHistory()
 	{
-		if (!csgoUserCmd.inputHistoryField.pRep)
-			return;
 		for (int i = 0; i < csgoUserCmd.inputHistoryField.pRep->nAllocatedSize; i++)
 		{
 			if (csgoUserCmd.inputHistoryField.pRep->tElements[i])

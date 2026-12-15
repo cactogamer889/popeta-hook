@@ -661,7 +661,8 @@ void OVERLAY::Player(CCSPlayerController* pLocal, CCSPlayerController* pPlayer, 
 		auto& model_state = skeleton->GetModelState();
 		CModel* model = model_state.GetModel();
 		const auto num_bones = skeleton->nBoneCount;
-		const auto bones = skeleton->pBoneCache;
+		// bone array vivo: *(CModelState+0x80) (blegacy get_bone_data), NÃO o campo @0x204
+		const auto bones = skeleton->GetBoneArray();
 
 		for (auto i = 0u; i < num_bones; i++)
 		{
@@ -695,7 +696,7 @@ void OVERLAY::Player(CCSPlayerController* pLocal, CCSPlayerController* pPlayer, 
 		auto& model_state = skeleton->GetModelState();
 		CModel* model = model_state.GetModel();
 		const auto num_bones = skeleton->nBoneCount;
-		const auto bones = skeleton->pBoneCache;
+		const auto bones = skeleton->GetBoneArray();
 
 		for (auto i = 0u; i < num_bones; i++)
 		{

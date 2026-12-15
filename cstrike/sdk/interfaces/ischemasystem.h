@@ -74,20 +74,21 @@ private:
 	void* pVtable; // 0x0000
 public:
 	const char* szName; // 0x0008
-	char* szDescription; // 0x0010
-
-	int m_nSize; // 0x0018
-	std::int16_t nFieldSize; // 0x001C
-	std::int16_t nStaticSize; // 0x001E
-	std::int16_t nMetadataSize; // 0x0020
-
-	std::uint8_t nAlignOf; // 0x0022
-	std::uint8_t nBaseClassesCount; // 0x0023
-	char pad2[0x4]; // 0x0024
-	SchemaClassFieldData_t* pFields; // 0x0028
-	char pad3[0x8]; // 0x0030
-	SchemaBaseClassInfoData_t* pBaseClasses; // 0x0038
-	char pad4[0x28]; // 0x0040
+	// live layout (cs2-universal-offsets schema_class_info_data.rs)
+	const char* szBinaryName; // 0x0010
+	const char* szModuleName; // 0x0018
+	int m_nSize; // 0x0020
+	std::int16_t nFieldSize; // 0x0024 (field_count)
+	std::int16_t nStaticSize; // 0x0026
+	char pad2[0x2]; // 0x0028
+	std::uint8_t nAlignOf; // 0x002A
+	std::uint8_t nBaseClassesCount; // 0x002B (has_base_class slot; count real via pBaseClasses chain)
+	std::int16_t nTotalClassSize; // 0x002C
+	std::int16_t nDerivedClassSize; // 0x002E
+	SchemaClassFieldData_t* pFields; // 0x0030
+	char pad3[0x8]; // 0x0038
+	SchemaBaseClassInfoData_t* pBaseClasses; // 0x0040
+	char pad4[0x20]; // 0x0048..0x0067
 
 	bool InheritsFrom(SchemaClassInfoData_t* pClassInfo)
 	{

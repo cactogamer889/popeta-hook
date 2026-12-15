@@ -36,9 +36,6 @@
 // used: setting binds
 #include "../../utilities/inputsystem.h"
 
-// Modo debug: atira só no centro do hitbox principal
-#define RAGE_DEBUG_CENTER_ONLY C_GET(bool, Vars.bRageDebugCenterOnly)
-
 class HitScanResult
 {
 public:
@@ -202,11 +199,9 @@ bool F::RAGEBOT::RAGE::HitChance(C_CSPlayerPawn* pLocal, C_CSPlayerPawn* pTarget
 		return true;
 
 	if (eyePos.DistTo(vTargetOrigin) > data->GetRange())
-	
 		return false;
 
-	unsigned int total_hits{};
-	unsigned int needed_hits{ (unsigned int)std::ceil((fHitchance * SEED_MAX) / HITCHANCE_MAX) };
+	unsigned int total_hits{}, needed_hits{ (unsigned int)std::ceil((fHitchance * SEED_MAX) / HITCHANCE_MAX) };
 
 	QAngle_t vAimpoint;
 	MATH::VectorAngles(eyePos - vTargetOrigin, vAimpoint, nullptr);
@@ -214,41 +209,41 @@ bool F::RAGEBOT::RAGE::HitChance(C_CSPlayerPawn* pLocal, C_CSPlayerPawn* pTarget
 
 	inaccuracy = weapon->GetInaccuracy();
 	spread = weapon->GetSpread();
-	// Debug prints
-	SDK::fnMsg("[RAGEBOT] HitChance Debug: hitchance %.2f, inaccuracy %.4f, spread %.4f\n", fHitchance, inaccuracy, spread);
+
 	for (int i{}; i <= SEED_MAX; ++i)
 	{
 		wep_spread = CalculateSpread(weapon, i, inaccuracy, spread);
+
 		dir = (fwd + (right * wep_spread.x) + (up * wep_spread.y)).Normalized();
+
 		end = start - (dir * 65536.f);
+
 		TraceFilter_t filter(0x1C3003, pLocal, nullptr, 4);
 		GameTrace_t trace = {};
 		Ray_t ray = {};
+
+		ImVec2 start_w2s{};
+		ImVec2 end_w2s{};
+
 		I::GameTraceManager->ClipRayToEntity(&ray, start, end, pTarget, &filter, &trace);
 		if (!trace.m_pHitEntity)
 			continue;
+
 		CBaseHandle hitEntity = trace.m_pHitEntity->GetRefEHandle();
 		if (!hitEntity.IsValid())
 			continue;
+
 		int hitboxHit = trace.GetHitboxId();
 		if (hitEntity.GetEntryIndex() == enemyEntry && (nHitboxId == -1 || hitboxHit == nHitboxId))
 			total_hits++;
-		// Print cada seed (opcional, pode comentar se spam demais)
-		// SDK::fnMsg("[RAGEBOT] Seed %d: hitbox %d, wanted %d\n", i, hitboxHit, nHitboxId);
+
 		*outChance = static_cast<float>(total_hits) / SEED_MAX;
 		if (total_hits >= needed_hits)
-		{
-			SDK::fnMsg("[RAGEBOT] HitChance atingida: %d/%d (%.2f%%)\n", total_hits, SEED_MAX, *outChance * 100.f);
 			return true;
-		}
+
 		if ((SEED_MAX - i + total_hits) < needed_hits)
-		{
-			SDK::fnMsg("[RAGEBOT] HitChance falhou: %d/%d (%.2f%%)\n", total_hits, SEED_MAX, *outChance * 100.f);
 			return false;
-		}
 	}
-	SDK::fnMsg("[RAGEBOT] HitChance final: %d/%d (%.2f%%)\n", total_hits, SEED_MAX, *outChance * 100.f);
-	return false;
 }
 
 unsigned short HitboxBoneToHitboxId(unsigned int boneId)
@@ -323,216 +318,227 @@ void F::RAGEBOT::RAGE::AutoStop(C_CSPlayerPawn* pLocal, C_CSWeaponBase* pWeapon,
 float currentFraction = 0.f;
 constexpr unsigned int HITBOX_MAX = 18; // Something like that?
 
-// Função utilitária: retorna pontos determinísticos para multipoint (centro, topo, lados)
-static std::vector<Vector_t> GetMultipointsDeterministic(const CHitBox* hitbox, const Matrix3x4_t& matrix, float scale, int hitboxIndex) {
-    std::vector<Vector_t> points;
-    Vector_t center = ((hitbox->m_vMinBounds + hitbox->m_vMaxBounds) * 0.5f).Transform(matrix);
-    points.push_back(center); // centro sempre
-    float radius = hitbox->m_flShapeRadius * scale;
-    // Topo e baixo (eixo Z)
-    points.push_back(center + Vector_t(0, 0, radius));
-    points.push_back(center - Vector_t(0, 0, radius));
-    // Lados (eixo X/Y)
-    points.push_back(center + Vector_t(radius, 0, 0));
-    points.push_back(center - Vector_t(radius, 0, 0));
-    points.push_back(center + Vector_t(0, radius, 0));
-    points.push_back(center - Vector_t(0, radius, 0));
-    // Se for head, pode adicionar mais pontos (ex: topo extra)
-    if (hitboxIndex == EHitboxes::HITBOX_HEAD) {
-        points.push_back(center + Vector_t(0, 0, radius * 1.5f));
-    }
-    return points;
-}
-
-// Função utilitária: retorna pontos multipoint só para hitboxes relevantes
-static std::vector<Vector_t> GetMultipointsSmart(const CHitBox* hitbox, const Matrix3x4_t& matrix, float scale, int hitboxIndex, bool enableMultipoint) {
-    std::vector<Vector_t> points;
-    Vector_t center = ((hitbox->m_vMinBounds + hitbox->m_vMaxBounds) * 0.5f).Transform(matrix);
-    points.push_back(center); // centro sempre
-    if (!enableMultipoint)
-        return points;
-    float radius = hitbox->m_flShapeRadius * scale;
-    // Topo e baixo (eixo Z)
-    points.push_back(center + Vector_t(0, 0, radius));
-    points.push_back(center - Vector_t(0, 0, radius));
-    // Lados (eixo X/Y)
-    points.push_back(center + Vector_t(radius, 0, 0));
-    points.push_back(center - Vector_t(radius, 0, 0));
-    points.push_back(center + Vector_t(0, radius, 0));
-    points.push_back(center - Vector_t(0, radius, 0));
-    // Se for head, pode adicionar mais pontos (ex: topo extra)
-    if (hitboxIndex == EHitboxes::HITBOX_HEAD) {
-        points.push_back(center + Vector_t(0, 0, radius * 1.5f));
-    }
-    return points;
-}
-
-// Função utilitária: multipoint determinístico Fatality-style
-static std::vector<Vector_t> GetFatalityMultipoints(const CHitBox* hitbox, const Matrix3x4_t& matrix, int hitboxIndex, int multiPoint) {
-    std::vector<Vector_t> points;
-    Vector_t center = ((hitbox->m_vMinBounds + hitbox->m_vMaxBounds) * 0.5f).Transform(matrix);
-    points.push_back(center); // centro sempre
-    float scale = multiPoint / 100.f;
-    float radius = hitbox->m_flShapeRadius * scale;
-    // Multipoint só para head/chest/stomach/pelvis
-    if (hitboxIndex == EHitboxes::HITBOX_HEAD || hitboxIndex == EHitboxes::HITBOX_CHEST || hitboxIndex == EHitboxes::HITBOX_STOMACH || hitboxIndex == EHitboxes::HITBOX_PELVIS) {
-        points.push_back(center + Vector_t(0, 0, radius));
-        points.push_back(center - Vector_t(0, 0, radius));
-        points.push_back(center + Vector_t(radius, 0, 0));
-        points.push_back(center - Vector_t(radius, 0, 0));
-        points.push_back(center + Vector_t(0, radius, 0));
-        points.push_back(center - Vector_t(0, radius, 0));
-        if (hitboxIndex == EHitboxes::HITBOX_HEAD) {
-            points.push_back(center + Vector_t(0, 0, radius * 1.5f));
-        }
-    }
-    return points;
-}
-
 bool F::RAGEBOT::RAGE::HitScan(HitScanResult* result, CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd, CCSPlayerController* pLocalController, C_CSPlayerPawn* pLocalPawn)
 {
-    if (pLocalPawn == nullptr)
-        return false;
-    C_CSWeaponBaseGun* weapon = pLocalPawn->GetCurrentWeapon();
-    if (weapon == nullptr)
-        return false;
-    C_AttributeContainer* attribs = weapon->GetAttributeManager();
-    if (attribs == nullptr)
-        return false;
-    C_EconItemView* item = attribs->GetItem();
-    if (item == nullptr)
-        return false;
-    CCSWeaponBaseVData* vData = weapon->GetWeaponVData();
-    if (vData == nullptr)
-        return false;
-    C_CSPlayerPawn* target = result->target;
-    if (target == nullptr)
-        return false;
-    CGameSceneNode* node = target->GetGameSceneNode();
-    if (node == nullptr)
-        return false;
-    CSkeletonInstance* skeleton = node->GetSkeletonInstance();
-    if (skeleton == nullptr)
-        return false;
-    short currentWeapon = item->GetItemDefinitionIndex();
-    size_t rageVariableIndex = Vars.varsGlobal;
-    switch (currentWeapon)
-    {
-    case WEAPON_SSG_08:
-        rageVariableIndex = Vars.varsScout;
-        break;
-    case WEAPON_G3SG1:
-    case WEAPON_SCAR_20:
-        rageVariableIndex = Vars.varsAuto;
-        break;
-    case WEAPON_AWP:
-        rageVariableIndex = Vars.varsAWP;
-        break;
-    case WEAPON_DESERT_EAGLE:
-        rageVariableIndex = Vars.varsDeagle;
-        break;
-    case WEAPON_R8_REVOLVER:
-        rageVariableIndex = Vars.varsR8;
-        break;
-    default:
-        if (vData->GetWeaponType() == WEAPONTYPE_PISTOL)
-            rageVariableIndex = Vars.varsPistols;
-        break;
-    }
-    RageBotVars_t variables = C_GET(RageBotVars_t, rageVariableIndex);
-    if (!variables.bEnable)
-        variables = C_GET(RageBotVars_t, Vars.varsGlobal);
-    int multiPoint = variables.nMultipoint;
-    if (multiPoint == -1)
-        multiPoint = 80;
-    int hitChance = variables.nHitChance;
-    if (hitChance == -1)
-        hitChance = MATH::Clamp((int)roundf(vData->GetInaccuracyStanding()[0] * 10000.f), 0, 100);
-    int minDamage = IPT::GetBindState(C_GET(KeyBind_t, Vars.kMinDamageOverride)) ? variables.nMinDamageOverride : variables.nMinDamage;
-    if (minDamage == 0)
-        minDamage = vData->GetDamage();
-    if (minDamage > 100)
-        minDamage = target->GetHealth() + (minDamage - 100);
-    Vector_t shootPos = pLocalPawn->GetEyePosition();
-    QAngle_t aimPunch{};
-    auto cache = pLocalPawn->GetAimPunchCache();
-    if (cache.m_Size > 0 && cache.m_Size <= 0xFFFF)
-        aimPunch = cache.m_Data[cache.m_Size - 1] * 2;
-    CHitBoxSet* hitbox_set = target->GetHitboxSet(0);
-    if (hitbox_set == nullptr)
-        return false;
-    auto& hitboxes = hitbox_set->GetHitboxes();
-    if (hitboxes.m_Size <= 0 || hitboxes.m_Size > 0xFFFF)
-        return false;
-    auto hitbox_transform = reinterpret_cast<CTransform*>(I::MemAlloc->Alloc(sizeof(CTransform) * HITBOX_MAX));
-    if (hitbox_transform == nullptr)
-        return false;
-    if (target->HitboxToWorldTransform(hitbox_set, hitbox_transform) == 0)
-        return false;
-    for (int i = 0; i < HITBOX_MAX; i++)
-    {
-        // Filtrar apenas pelo bitmask do menu
-        if (!(variables.scanHitboxes & (1 << i)))
-            continue;
-        CHitBox* hitbox = &hitboxes.m_Data[i];
-        if (hitbox == nullptr || hitbox->m_name == nullptr)
-            continue;
-        float radius = hitbox->m_flShapeRadius * (multiPoint / 100.f);
-        CTransform transform = hitbox_transform[i];
-        Vector_t min_bounds = hitbox->m_vMinBounds - radius;
-        Vector_t max_bounds = hitbox->m_vMaxBounds + radius;
-        Matrix3x4_t hitbox_matrix = hitbox_transform[i].ToMatrix3x4();
-        Vector_t mins = min_bounds.Transform(hitbox_matrix);
-        Vector_t maxs = max_bounds.Transform(hitbox_matrix);
-        Vector_t hitbox_pos = (mins + maxs) * 0.5f;
-        float u = MATH::fnRandomFloat(0.f, 1.f),
-              v = MATH::fnRandomFloat(0.f, 1.f),
-              w = MATH::fnRandomFloat(0.f, 1.f),
-            norm = std::sqrtf(u * u + v * v + w * w);
-        u /= norm;
-        v /= norm;
-        w /= norm;
-        Vector_t scanPos = Vector_t(
-            hitbox_pos.x + radius * u,
-            hitbox_pos.y + radius * v,
-            hitbox_pos.z + radius * w
-        );
-        F::PENETRATION::c_auto_wall AutoWall{};
-        F::PENETRATION::c_auto_wall::data_t hitData{};
-        AutoWall.pen(hitData, shootPos, scanPos, pLocalPawn, target, vData);
-        if (!hitData.m_can_hit)
-            continue;
-        if (minDamage > hitData.m_dmg)
-            continue;
-        result->damage = hitData.m_dmg;
-        QAngle_t aimAngle = MATH::CalculateAngles(shootPos, scanPos);
-        if (C_GET(bool, Vars.bHideshots))
-            aimAngle = QAngle_t(180 - aimAngle.x, MATH::NormalizeYaw(aimAngle.y + 180), aimAngle.z);
-        aimAngle -= aimPunch;
-        if (variables.bAutoScope && vData->GetWeaponType() == WEAPONTYPE_SNIPER_RIFLE && weapon->GetZoomLevel() < 1)
-        {
-            pCmd->nButtons.nValue |= IN_SECOND_ATTACK;
-            pBaseCmd->PressButton(IN_SECOND_ATTACK);
-            return false; // Can't hit, must zoom first.
-        }
-        if (!HitChance(pLocalPawn, target, scanPos, hitChance, i, &result->hitChance))
-        {
-            if (variables.bAutoStop)
-                AutoStop(pLocalPawn, weapon, pCmd, pBaseCmd);
-            continue;
-        }
-        result->aimAngle = aimAngle;
-        result->LCSimTime = target->GetSimulationTime();
-        result->LCTick = TIME_TO_TICKS(result->LCSimTime);
-        result->canHit = true;
-        result->hitbox = i;
-        I::MemAlloc->Free(hitbox_transform);
-        return true;
-    }
-    I::MemAlloc->Free(hitbox_transform);
-    result->canHit = false;
-    SDK::fnMsg("[RAGEBOT] Nenhum ponto válido encontrado\n");
-    return false;
+	if (pLocalPawn == nullptr)
+		return false;
+
+	C_CSWeaponBaseGun* weapon = pLocalPawn->GetCurrentWeapon();
+	if (weapon == nullptr)
+		return false;
+
+	C_AttributeContainer* attribs = weapon->GetAttributeManager();
+	if (attribs == nullptr)
+		return false;
+
+	C_EconItemView* item = attribs->GetItem();
+	if (item == nullptr)
+		return false;
+
+	CCSWeaponBaseVData* vData = weapon->GetWeaponVData();
+	if (vData == nullptr)
+		return false;
+
+	C_CSPlayerPawn* target = result->target;
+	if (target == nullptr)
+		return false;
+
+	CGameSceneNode* node = target->GetGameSceneNode();
+	if (node == nullptr)
+		return false;
+
+	CSkeletonInstance* skeleton = node->GetSkeletonInstance();
+	if (skeleton == nullptr)
+		return false;
+
+	short currentWeapon = item->GetItemDefinitionIndex();
+	size_t rageVariableIndex = Vars.varsGlobal;
+
+	switch (currentWeapon)
+	{
+	case WEAPON_SSG_08:
+		rageVariableIndex = Vars.varsScout;
+		break;
+	case WEAPON_G3SG1:
+	case WEAPON_SCAR_20:
+		rageVariableIndex = Vars.varsAuto;
+		break;
+	case WEAPON_AWP:
+		rageVariableIndex = Vars.varsAWP;
+		break;
+	case WEAPON_DESERT_EAGLE:
+		rageVariableIndex = Vars.varsDeagle;
+		break;
+	case WEAPON_R8_REVOLVER:
+		rageVariableIndex = Vars.varsR8;
+		break;
+	default:
+		if (vData->GetWeaponType() == WEAPONTYPE_PISTOL)
+			rageVariableIndex = Vars.varsPistols;
+		break;
+	}
+
+	RageBotVars_t variables = C_GET(RageBotVars_t, rageVariableIndex);
+	if (!variables.bEnable)
+		variables = C_GET(RageBotVars_t, Vars.varsGlobal);
+
+	int multiPoint = variables.nMultipoint;
+	if (multiPoint == -1)
+		multiPoint = 80;
+
+	int hitChance = variables.nHitChance;
+	if (hitChance == -1)
+		hitChance = MATH::Clamp((int)roundf(vData->GetInaccuracyStanding()[0] * 10000.f), 0, 100);
+
+	int minDamage = IPT::GetBindState(C_GET(KeyBind_t, Vars.kMinDamageOverride)) ? variables.nMinDamageOverride : variables.nMinDamage;
+	if (minDamage == 0)
+		minDamage = vData->GetDamage();
+
+	if (minDamage > 100)
+		minDamage = target->GetHealth() + (minDamage - 100);
+
+	Vector_t shootPos = pLocalPawn->GetEyePosition();
+	QAngle_t aimPunch{};
+	auto cache = pLocalPawn->GetAimPunchCache();
+	if (cache.m_Size > 0 && cache.m_Size <= 0xFFFF)
+		aimPunch = cache.m_Data[cache.m_Size - 1] * 2;
+
+	CHitBoxSet* hitbox_set = target->GetHitboxSet(0);
+	if (hitbox_set == nullptr)
+		return false;
+
+	auto& hitboxes = hitbox_set->GetHitboxes();
+
+	if (hitboxes.m_Size <= 0 || hitboxes.m_Size > 0xFFFF)
+		return false;
+
+	auto hitbox_transform = reinterpret_cast<CTransform*>(I::MemAlloc->Alloc(sizeof(CTransform) * HITBOX_MAX));
+	if (hitbox_transform == nullptr)
+		return false;
+
+	if (target->HitboxToWorldTransform(hitbox_set, hitbox_transform) == 0)
+		return false;
+
+	for (int i = 0; i < HITBOX_MAX; i++)
+	{
+		CHitBox* hitbox = &hitboxes.m_Data[i];
+		if (hitbox == nullptr || hitbox->m_name == nullptr)
+			continue;
+
+		float radius = hitbox->m_flShapeRadius * (multiPoint / 100.f);
+		CTransform transform = hitbox_transform[i];
+		Vector_t min_bounds = hitbox->m_vMinBounds - radius;
+		Vector_t max_bounds = hitbox->m_vMaxBounds + radius;
+
+		Matrix3x4_t hitbox_matrix = hitbox_transform[i].ToMatrix3x4();
+		Vector_t mins = min_bounds.Transform(hitbox_matrix);
+		Vector_t maxs = max_bounds.Transform(hitbox_matrix);
+		Vector_t hitbox_pos = (mins + maxs) * 0.5f;
+
+		float u = MATH::fnRandomFloat(0.f, 1.f),
+			  v = MATH::fnRandomFloat(0.f, 1.f),
+			  w = MATH::fnRandomFloat(0.f, 1.f),
+			norm = std::sqrtf(u * u + v * v + w * w);
+
+		u /= norm;
+		v /= norm;
+		w /= norm;
+
+		Vector_t scanPos = Vector_t(
+			hitbox_pos.x + radius * u,
+			hitbox_pos.y + radius * v,
+			hitbox_pos.z + radius * w
+		);
+
+		F::PENETRATION::c_auto_wall AutoWall{};
+		F::PENETRATION::c_auto_wall::data_t hitData{};
+		AutoWall.pen(hitData, shootPos, scanPos, pLocalPawn, target, vData);
+		if (!hitData.m_can_hit)
+			continue;
+
+		if (minDamage > hitData.m_dmg)
+			continue;
+		result->damage = hitData.m_dmg;
+
+		QAngle_t aimAngle = MATH::CalculateAngles(shootPos, scanPos);
+		if (C_GET(bool, Vars.bHideshots))
+			aimAngle = QAngle_t(180 - aimAngle.x, MATH::NormalizeYaw(aimAngle.y + 180), aimAngle.z);
+		aimAngle -= aimPunch;
+
+		if (variables.bAutoScope && vData->GetWeaponType() == WEAPONTYPE_SNIPER_RIFLE && weapon->GetZoomLevel() < 1)
+		{
+			pCmd->nButtons.nValue |= IN_SECOND_ATTACK;
+			pBaseCmd->PressButton(IN_SECOND_ATTACK);
+			return false; // Can't hit, must zoom first.
+		}
+
+		if (!HitChance(pLocalPawn, target, scanPos, hitChance, i, &result->hitChance))
+		{
+			if (variables.bAutoStop)
+				AutoStop(pLocalPawn, weapon, pCmd, pBaseCmd);
+			continue;
+		}
+
+		result->aimAngle = aimAngle;
+		result->LCSimTime = target->GetSimulationTime();
+		result->LCTick = TIME_TO_TICKS(result->LCSimTime);
+		result->canHit = true;
+		result->hitbox = i;
+		return true;
+	}
+
+	I::MemAlloc->Free(hitbox_transform);
+
+	/*skeleton->CalculateWorldSpaceBones(EBoneFlags::FLAG_HITBOX);
+	auto& model_state = skeleton->GetModelState();
+	CModel* model = model_state.GetModel();
+	int num_bones = skeleton->nBoneCount;
+	Matrix2x4_t* bones = skeleton->pBoneCache;
+	for (auto i = 0u; i < num_bones; i++)
+	{
+		if (model->GetBoneFlags(i) & EBoneFlags::FLAG_HITBOX)
+		{
+			Vector_t boneOrigin = bones->GetOrigin(i);
+			F::PENETRATION::c_auto_wall AutoWall{};
+			F::PENETRATION::c_auto_wall::data_t hitData{};
+			AutoWall.pen(hitData, shootPos, boneOrigin, pLocalPawn, target, vData);
+			if (!hitData.m_can_hit)
+				continue;
+
+			if (minDamage > hitData.m_dmg)
+				continue;
+
+			QAngle_t aimAngle = MATH::CalculateAngles(shootPos, boneOrigin);
+			if (C_GET(bool, Vars.bHideshots))
+				aimAngle = QAngle_t(180 - aimAngle.x, MATH::NormalizeYaw(aimAngle.y + 180), aimAngle.z);
+			aimAngle -= aimPunch;
+
+			if (variables.bAutoScope && vData->GetWeaponType() == WEAPONTYPE_SNIPER_RIFLE && weapon->GetZoomLevel() < 1)
+			{
+				pCmd->nButtons.nValue |= IN_SECOND_ATTACK;
+				pBaseCmd->PressButton(IN_SECOND_ATTACK);
+				return false; // Can't hit, must zoom first.
+			}
+
+			unsigned int hitbox = HitboxBoneToHitboxId(i);
+			if (!HitChance(pLocalPawn, target, boneOrigin, hitChance, hitbox))
+			{
+				if (variables.bAutoStop)
+					AutoStop(pLocalPawn, weapon, pCmd, pBaseCmd);
+				continue;
+			}
+
+			result->aimAngle = aimAngle;
+			result->LCSimTime = target->GetSimulationTime();
+			result->LCTick = TIME_TO_TICKS(result->LCSimTime);
+			result->canHit = true;
+			result->hitbox = hitbox;
+			return true;
+		}
+	}*/
+
+	result->canHit = false;
+	return false;
 }
 
 void F::RAGEBOT::RAGE::AutoRevolver(C_CSPlayerPawn* pLocalPawn, CUserCmd* pCmd)
@@ -622,18 +628,14 @@ void F::RAGEBOT::RAGE::OnMove(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd, CCSPlaye
 	debugMessage << "Shot angle: (" << aimAngle.x << ", " << aimAngle.y << ", " << aimAngle.z << ")\n";
 	if (C_GET(bool, Vars.bHideshots))
 		aimAngle.x -= 40;
-	if (pBaseCmd->pViewAngles)
-	{
-		pBaseCmd->pViewAngles->angValue = aimAngle;
-		pBaseCmd->pViewAngles->SetBits(EBaseCmdBits::BASE_BITS_VIEWANGLES);
-	}
+	pBaseCmd->pViewAngles->angValue = aimAngle;
+	pBaseCmd->pViewAngles->SetBits(EBaseCmdBits::BASE_BITS_VIEWANGLES);
 	pBaseCmd->PressButton(IN_ATTACK);
 	debugMessage << "Sub-tick attack fraction: " << I::GlobalVars->flTickFraction1 << "\n";
 	pCmd->nButtons.nValue |= IN_ATTACK;
 
 	int originalTickCount = -1;
-	if (pCmd->csgoUserCmd.inputHistoryField.pRep && pCmd->csgoUserCmd.inputHistoryField.pRep->nAllocatedSize > 0
-		&& pCmd->csgoUserCmd.inputHistoryField.pRep->tElements[0])
+	if (pCmd->csgoUserCmd.inputHistoryField.pRep->nAllocatedSize > 0)
 		originalTickCount = pCmd->csgoUserCmd.inputHistoryField.pRep->tElements[0]->nPlayerTickCount;
 
 	pCmd->ClearInputHistory();
@@ -641,12 +643,7 @@ void F::RAGEBOT::RAGE::OnMove(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd, CCSPlaye
 	int tick = result.LCTick;
 	float frac = 0.f;
 	CCSGOInputHistoryEntryPB* pInputEntry = pCmd->AddInputHistoryEntry();
-	if (pInputEntry == nullptr)
-		return;
-
 	CMsgQAngle* viewAngle = pInputEntry->CreateQAngle();
-	if (viewAngle == nullptr)
-		return;
 	viewAngle->angValue = aimAngle;
 	if (C_GET(bool, Vars.bHideshots))
 		viewAngle->angValue.x += 40;
@@ -654,15 +651,11 @@ void F::RAGEBOT::RAGE::OnMove(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd, CCSPlaye
 	pInputEntry->pViewAngles->nCachedBits = 64424509447;
 
 	CCSGOInterpolationInfoPB_CL* cl_interp = pInputEntry->CreateInterpCL();
-	if (cl_interp == nullptr)
-		return;
 	cl_interp->flFraction = frac;
 	cl_interp->nCachedBits = 21474836481;
 	pInputEntry->cl_interp = cl_interp;
 
 	CCSGOInterpolationInfoPB* sv_interp0 = pInputEntry->CreateInterp();
-	if (sv_interp0 == nullptr)
-		return;
 	sv_interp0->flFraction = 0.f;
 	sv_interp0->nSrcTick = tick - 2;
 	sv_interp0->nDstTick = tick - 1;
@@ -670,8 +663,6 @@ void F::RAGEBOT::RAGE::OnMove(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd, CCSPlaye
 	pInputEntry->sv_interp0 = sv_interp0;
 
 	CCSGOInterpolationInfoPB* sv_interp1 = pInputEntry->CreateInterp();
-	if (sv_interp1 == nullptr)
-		return;
 	sv_interp1->flFraction = 0.f;
 	sv_interp1->nSrcTick = tick - 1;
 	sv_interp1->nDstTick = tick;
@@ -679,8 +670,6 @@ void F::RAGEBOT::RAGE::OnMove(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd, CCSPlaye
 	pInputEntry->sv_interp1 = sv_interp1;
 
 	CCSGOInterpolationInfoPB* player_interp = pInputEntry->CreateInterp();
-	if (player_interp == nullptr)
-		return;
 	player_interp->flFraction = MATH::Max(cl_interp->flFraction - 0.05f, 0.f);
 	player_interp->nSrcTick = tick - 1;
 	player_interp->nDstTick = tick;
@@ -697,9 +686,7 @@ void F::RAGEBOT::RAGE::OnMove(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd, CCSPlaye
 	debugMessage << "Finished constructing input entry.\nLC Delta: " << pInputEntry->nPlayerTickCount - tick << "\n";
 
 	pCmd->csgoUserCmd.nAttack1StartHistoryIndex = 0;
-	// ponytail: engine AddInputHistoryEntry appends to rep itself (blegacy flow never re-adds);
-	// re-adding = duplicate ptr in array -> double-free in ClearInputHistory. Ceiling: if shots
-	// never register, entry wasn't appended — re-add here and re-check with runtime rep probe.
+	// AddInputHistoryEntry já inseriu a entry no rep (fn do jogo); .add() manual duplicaria.
 
 	std::string string = debugMessage.str();
 	SDK::fnMsg(string.c_str());

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstring>
+
 // @test: using interfaces in the header | not critical but could blow up someday with thousands of errors or affect to compilation time etc
 // used: cgameentitysystem, ischemasystem
 #include "../core/interfaces.h"
@@ -144,7 +146,8 @@ public:
 
 	void GetSchemaClassInfo(SchemaClassInfoData_t** pReturn)
 	{
-		return MEM::CallVFunc<void, 38U>(this, pReturn);
+		// blegacyatt c_entity_instance::get_schema_class_binding vfunc44 (slot38 leerware morto)
+		return MEM::CallVFunc<void, 44U>(this, pReturn);
 	}
 
 	[[nodiscard]] CBaseHandle GetRefEHandle()
@@ -193,7 +196,8 @@ public:
 
 	CSkeletonInstance* GetSkeletonInstance()
 	{
-		return MEM::CallVFunc<CSkeletonInstance*, 8U>(this);
+		// blegacyatt c_game_scene_node::get_skeleton_instance vfunc9
+		return MEM::CallVFunc<CSkeletonInstance*, 9U>(this);
 	}
 };
 
@@ -246,17 +250,10 @@ public:
 
 	[[nodiscard]] bool IsWeapon()
 	{
-		static SchemaClassInfoData_t* pWeaponBaseClass = nullptr;
-		if (pWeaponBaseClass == nullptr)
-		I::SchemaSystem->FindTypeScopeForModule(CS_XOR("client.dll"))->FindDeclaredClass(&pWeaponBaseClass, CS_XOR("C_CSWeaponBase"));
-
-
-		SchemaClassInfoData_t* pClassInfo;
-		GetSchemaClassInfo(&pClassInfo);
-		if (pClassInfo == nullptr)
-			return false;
-
-		return (pClassInfo->InheritsFrom(pWeaponBaseClass));
+		// blegacyatt c_entity_instance::is_weapon = designer_name contém "weapon_"
+		CEntityIdentity* pIdentity = GetIdentity();
+		const char* szDesigner = pIdentity ? pIdentity->GetDesignerName() : nullptr;
+		return szDesigner != nullptr && std::strstr(szDesigner, "weapon_") != nullptr;
 	}
 
 	[[nodiscard]] CHitBoxSet* GetHitboxSet(int i)
@@ -1217,14 +1214,22 @@ public:
 class CSkeletonInstance : public CGameSceneNode
 {
 public:
-	MEM_PAD(0x1CC); //0x0000
-	int nBoneCount; //0x01CC
-	MEM_PAD(0x18); //0x01D0
-	int nMask; //0x01E8
-	MEM_PAD(0x4); //0x01EC
-	Matrix2x4_t* pBoneCache; //0x01F0
+	// blegacyatt c_skeleton_instance: bone_count@0x1E0 mask@0x1FC; bone array vivo = *(modelState+0x80)
+	MEM_PAD(0x1E0); //0x0000
+	int nBoneCount; //0x01E0
+	MEM_PAD(0x18); //0x01E4
+	int nMask; //0x01FC
+	MEM_PAD(0x4); //0x0200
+	Matrix2x4_t* pBoneCache; //0x0204 (campo; overlay usa getter abaixo)
 
 	SCHEMA_ADD_FIELD(CModelState, GetModelState, "CSkeletonInstance->m_modelState");
+
+	// bone_helpers/blegacy: array = *(CModelStateBase + 0x80), stride Matrix2x4
+	Matrix2x4_t* GetBoneArray()
+	{
+		const std::uintptr_t uModelState = reinterpret_cast<std::uintptr_t>(this) + SCHEMA::GetOffset(FNV1A::HashConst("CSkeletonInstance->m_modelState"));
+		return *reinterpret_cast<Matrix2x4_t**>(uModelState + 0x80);
+	}
 
 	void CalculateWorldSpaceBones(EBoneFlags mask)
 	{
