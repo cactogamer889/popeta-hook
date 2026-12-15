@@ -311,8 +311,9 @@ static void double_tap()
 		return;
 
 	static bool s_bLogDt = false;
+	if (!s_bLogDt) { s_bLogDt = true; L_PRINT(LOG_INFO) << "double_tap: enter, pawn=" << reinterpret_cast<std::uintptr_t>(SDK::LocalPawn) << " wpnSvc=" << reinterpret_cast<std::uintptr_t>(SDK::LocalPawn ? SDK::LocalPawn->GetWeaponServices() : nullptr); }
 	C_CSWeaponBaseGun* active_weapon = SDK::LocalPawn->GetCurrentWeapon();
-	if (!s_bLogDt) { s_bLogDt = true; L_PRINT(LOG_INFO) << "double_tap: weapon=" << reinterpret_cast<std::uintptr_t>(active_weapon) << " pawn=" << reinterpret_cast<std::uintptr_t>(SDK::LocalPawn); }
+	L_PRINT(LOG_INFO) << "double_tap: weapon=" << reinterpret_cast<std::uintptr_t>(active_weapon);
 	if (active_weapon == nullptr)
 		return;
 	CUserCmd* cmd = SDK::Cmd;
