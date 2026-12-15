@@ -123,6 +123,8 @@ int C_CSPlayerPawn::GetAssociatedTeam()
 
 bool C_CSPlayerPawn::CanAttack()
 {
+	if (!I::GlobalVars)
+		return false;
 	const float flServerTime = I::GlobalVars->flCurrentTime;
 
 	CPlayer_WeaponServices* pPlayerWeaponServices = this->GetWeaponServices();

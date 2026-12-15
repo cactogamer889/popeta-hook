@@ -68,8 +68,6 @@ void F::OnPresent()
 
 void F::OnFrameStageNotify(int nStage)
 {
-	// ponytail: heartbeat 1/500 + log em stage novo — ultima linha antes do crash = contexto
-	{ static int s_fs{}; static int s_prev{-1}; if (nStage != s_prev || (++s_fs % 500 == 0)) { s_prev = nStage; L_PRINT(LOG_INFO) << "FSN stage=" << nStage << " n=" << s_fs; } }
 	F::VISUALS::OnFrame(nStage);
 }
 
@@ -78,6 +76,9 @@ static QAngle_t angCorrectionView = {};
 
 void AutomaticWeapons(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd)
 {
+	// ponytail: sem pawn vivo (team-select) nao toca weapon — era freeze sem toggle nenhum
+	if (SDK::LocalPawn == nullptr || SDK::LocalController == nullptr || !SDK::LocalController->IsPawnAlive())
+		return;
 	C_CSWeaponBaseGun* current_weapon = SDK::LocalPawn->GetCurrentWeapon();
 	if (current_weapon == nullptr)
 		return;
