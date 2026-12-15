@@ -544,20 +544,27 @@ bool F::RAGEBOT::RAGE::HitScan(HitScanResult* result, CUserCmd* pCmd, CBaseUserC
 
 void F::RAGEBOT::RAGE::AutoRevolver(C_CSPlayerPawn* pLocalPawn, CUserCmd* pCmd)
 {
+	// ponytail: bisect 1x com enderecos — ultima linha impressa antes do crash = chamada que deref
+	#define ARSTEP(n,x) static bool s_ars_##n{}; if(!s_ars_##n){s_ars_##n=true;L_PRINT(LOG_INFO)<<"AutoRev: " #n<<" "<<x;}
+	ARSTEP(pawn,(void*)pLocalPawn)
 	C_CSWeaponBaseGun* pWeapon = pLocalPawn->GetCurrentWeapon();
+	ARSTEP(weapon_done,(void*)pWeapon)
 	if (pWeapon == nullptr)
 		return;
 
+	ARSTEP(attr_done,(void*)pWeapon->GetAttributeManager())
 	C_AttributeContainer* attribs = pWeapon->GetAttributeManager();
 	if (attribs == nullptr)
 		return;
 
+	ARSTEP(item_done,(void*)attribs->GetItem())
 	C_EconItemView* item = attribs->GetItem();
 	if (item == nullptr)
 		return;
 
 	static int ticks = 0;
 	static int oldTicks = 0;
+	ARSTEP(idx_start_done,(void*)item)
 	if (item->GetItemDefinitionIndex() != WEAPON_R8_REVOLVER || !pLocalPawn->CanAttack())
 	{
 		ticks = 0;
