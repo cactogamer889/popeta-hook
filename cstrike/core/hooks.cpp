@@ -393,16 +393,36 @@ bool CS_FASTCALL H::CreateMove(CCSGOInput* pInput, int nSlot, float flInputSampl
 	if (SDK::LocalController == nullptr)
 		return bResult;
 
-	SDK::LocalPawn = I::GameResourceService->pGameEntitySystem->Get<C_CSPlayerPawn>(SDK::LocalController->GetPawnHandle());
-	if (SDK::LocalPawn == nullptr)
-		return bResult;
-
-	HandleRemovals(SDK::LocalPawn);
-	g_PredictionSystem->Begin(pInput, pCmd);
+	// ponytail: crash in-game, lobby OK. Bissect: seque cada etapa e logue 1x onde morre.
+	static bool s_bLogRemovals = false, s_bLogBegin = false, s_bLogOnMove = false, s_bLogEnd = false, s_bLogDone = false;
+	__try
 	{
-		F::OnCreateMove(SDK::Cmd, pBaseCmd, SDK::LocalController);
+		SDK::LocalPawn = I::GameResourceService->pGameEntitySystem->Get<C_CSPlayerPawn>(SDK::LocalController->GetPawnHandle());
+		if (SDK::LocalPawn == nullptr)
+			return bResult;
+
+		HandleRemovals(SDK::LocalPawn);
+		if (!s_bLogRemovals) { s_bLogRemovals = true; L_PRINT(LOG_INFO) << "CreateMove ok: HandleRemovals"; }
+		g_PredictionSystem->Begin(pInput, pCmd);
+		if (!s_bLogBegin) { s_bLogBegin = true; L_PRINT(LOG_INFO) << "CreateMove ok: Prediction Begin"; }
+		{
+			F::OnCreateMove(SDK::Cmd, pBaseCmd, SDK::LocalController);
+		}
+		if (!s_bLogOnMove) { s_bLogOnMove = true; L_PRINT(LOG_INFO) << "CreateMove ok: OnCreateMove (features)"; }
+		g_PredictionSystem->End(pInput, pCmd);
+		if (!s_bLogEnd) { s_bLogEnd = true; L_PRINT(LOG_INFO) << "CreateMove ok: Prediction End"; }
 	}
-	g_PredictionSystem->End(pInput, pCmd);
+	__except (EXCEPTION_EXECUTE_HANDLER)
+	{
+		static bool s_bCrash = false;
+		if (!s_bCrash)
+		{
+			s_bCrash = true;
+			L_PRINT(LOG_ERROR) << "CreateMove SEH crash stage removals=" << s_bLogRemovals << " begin=" << s_bLogBegin << " onmove=" << s_bLogOnMove << " end=" << s_bLogEnd;
+		}
+		return bResult;
+	}
+	if (!s_bLogDone) { s_bLogDone = true; L_PRINT(LOG_INFO) << "CreateMove ok: full pipeline"; }
 
 	// TODO : We need to fix CRC saving
 	// 
