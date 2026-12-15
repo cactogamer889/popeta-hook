@@ -307,19 +307,23 @@ void DebugInputHistory(CCSGOInputHistoryEntryPB* pInputEntry)
 
 static void double_tap()
 {
+	// ponytail: granular bisect 1x — tag antes de cada deref; ultima tag = crasha
+	#define DTSTEP(n) static bool s_dt_##n{}; if(!s_dt_##n){s_dt_##n=true;L_PRINT(LOG_INFO) << "double_tap: " #n;}
+	DTSTEP(enter)
 	if (!C_GET(bool, Vars.bRageEnable) || !C_GET(bool, Vars.bDoubletap))
 		return;
-
-	static bool s_bLogDt = false;
-	if (!s_bLogDt) { s_bLogDt = true; L_PRINT(LOG_INFO) << "double_tap: enter, pawn=" << reinterpret_cast<std::uintptr_t>(SDK::LocalPawn) << " wpnSvc=" << reinterpret_cast<std::uintptr_t>(SDK::LocalPawn ? SDK::LocalPawn->GetWeaponServices() : nullptr); }
+	DTSTEP(gate_ok)
 	C_CSWeaponBaseGun* active_weapon = SDK::LocalPawn->GetCurrentWeapon();
+	DTSTEP(weapon_done)
 	L_PRINT(LOG_INFO) << "double_tap: weapon=" << reinterpret_cast<std::uintptr_t>(active_weapon);
 	if (active_weapon == nullptr)
 		return;
 	CUserCmd* cmd = SDK::Cmd;
 	static int shot_count{};
 	float offset_tick{};
+	DTSTEP(schema_start)
 	float temp = active_weapon->GetNextPrimaryAttackTickRatio() + modff(active_weapon->GetWatOffset(), &offset_tick);
+	DTSTEP(schema_done)
 	int next_attack = active_weapon->GetNextPrimaryAttackTick();
 	float shoot_tick = next_attack + offset_tick;
 	if (temp >= 1)
@@ -446,7 +450,7 @@ bool CS_FASTCALL H::CreateMove(CCSGOInput* pInput, int nSlot, float flInputSampl
 	//	CRC::Apply(SDK::Cmd);
 
 	double_tap();
-	if (!s_bLogD0) { s_bLogD0 = true; L_PRINT(LOG_INFO) << "CreateMove stage: double_tap done"; }
+	{ static bool s_dtDone{}; if (!s_dtDone) { s_dtDone = true; L_PRINT(LOG_INFO) << "CreateMove stage: double_tap done"; } }
 	return bResult;
 }
 

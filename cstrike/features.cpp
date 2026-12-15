@@ -105,16 +105,24 @@ void AutomaticWeapons(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd)
 
 void F::OnCreateMove(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd, CCSPlayerController* pLocalController)
 {
+	// ponytail: granular bisect 1x — tag antes de cada etapa; ultima tag = crasha
+	#define FSTEP(n) static bool s_##n{}; if(!s_##n){s_##n=true;L_PRINT(LOG_INFO) << "F::OnCreateMove: " #n;}
+	FSTEP(misc_start)
 	F::MISC::OnMove(pCmd, pBaseCmd, pLocalController, SDK::LocalPawn);
+	FSTEP(misc_done) FSTEP(legit_start)
 	F::LEGITBOT::OnMove(pCmd, pBaseCmd, pLocalController, SDK::LocalPawn);
+	FSTEP(legit_done) FSTEP(rage_start)
 	F::RAGEBOT::OnMove(pCmd, pBaseCmd, pLocalController, SDK::LocalPawn);
-
+	FSTEP(rage_done) FSTEP(autoweapon_start)
 	AutomaticWeapons(pCmd, pBaseCmd);
+	FSTEP(autoweapon_done) FSTEP(correctmove_start)
 
 	if (const int32_t nMoveType = SDK::LocalPawn->GetMoveType(); nMoveType != MOVETYPE_NOCLIP && nMoveType != MOVETYPE_LADDER && SDK::LocalPawn->GetWaterLevel() < WL_WAIST)
 		F::RAGEBOT::ANTIAIM::CorrectMovement(pCmd, pBaseCmd, I::Input->vecViewAngle);
+	FSTEP(correctmove_done) FSTEP(quantized_start)
 	if (CONVAR::sv_quantize_movement_input->value.i1)
 		F::MISC::MOVEMENT::AdjustAnglesForQuantizedMovement(pCmd, pBaseCmd, SDK::LocalPawn, !C_GET(bool, Vars.bAntiUntrusted));
+	FSTEP(quantized_done) FSTEP(histloop_start)
 
 	// loop through all tick commands
 	if (pCmd->csgoUserCmd.inputHistoryField.pRep == nullptr)
