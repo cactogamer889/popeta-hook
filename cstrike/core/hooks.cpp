@@ -415,18 +415,20 @@ bool CS_FASTCALL H::CreateMove(CCSGOInput* pInput, int nSlot, float flInputSampl
 		return bResult;
 	}
 
-	if (!s_bLogRemovals) { s_bLogRemovals = true; L_PRINT(LOG_INFO) << "CreateMove stage: HandleRemovals"; }
+	if (!s_bLogR0) { s_bLogR0 = true; L_PRINT(LOG_INFO) << "CreateMove stage: removals start"; }
 	HandleRemovals(SDK::LocalPawn);
-	if(!s_bLogR1){s_bLogR1=true;L_PRINT(LOG_INFO)<<"CreateMove stage: removals done";}
-	if (!s_bLogBegin) { s_bLogBegin = true; L_PRINT(LOG_INFO) << "CreateMove stage: Prediction Begin"; }
+	if (!s_bLogR1) { s_bLogR1 = true; L_PRINT(LOG_INFO) << "CreateMove stage: removals done"; }
+	if (!s_bLogB0) { s_bLogB0 = true; L_PRINT(LOG_INFO) << "CreateMove stage: Begin start"; }
+	// ponytail: Prediction Begin/End precisam pawn valido; sem pawn (team select) Begin lia null.
 	g_PredictionSystem->Begin(pInput, pCmd);
-	if (!s_bLogOnMove) { s_bLogOnMove = true; L_PRINT(LOG_INFO) << "CreateMove stage: OnCreateMove"; }
-	{
-		F::OnCreateMove(SDK::Cmd, pBaseCmd, SDK::LocalController);
-	}
-	if (!s_bLogEnd) { s_bLogEnd = true; L_PRINT(LOG_INFO) << "CreateMove stage: Prediction End"; }
+	if (!s_bLogB1) { s_bLogB1 = true; L_PRINT(LOG_INFO) << "CreateMove stage: Begin done"; }
+	if (!s_bLogM0) { s_bLogM0 = true; L_PRINT(LOG_INFO) << "CreateMove stage: OnCreateMove start"; }
+	F::OnCreateMove(SDK::Cmd, pBaseCmd, SDK::LocalController);
+	if (!s_bLogM1) { s_bLogM1 = true; L_PRINT(LOG_INFO) << "CreateMove stage: OnCreateMove done"; }
+	if (!s_bLogE0) { s_bLogE0 = true; L_PRINT(LOG_INFO) << "CreateMove stage: End start"; }
 	g_PredictionSystem->End(pInput, pCmd);
-	if (!s_bLogDone) { s_bLogDone = true; L_PRINT(LOG_INFO) << "CreateMove ok: full pipeline"; }
+	if (!s_bLogE1) { s_bLogE1 = true; L_PRINT(LOG_INFO) << "CreateMove stage: End done"; }
+	if (!s_bLogD0) { s_bLogD0 = true; L_PRINT(LOG_INFO) << "CreateMove ok: full pipeline"; }
 
 	// TODO : We need to fix CRC saving
 	// 
@@ -718,4 +720,3 @@ void CS_FASTCALL H::OnRemoveEntity(CGameEntitySystem* pThis, CEntityInstance* pI
 
 	oOriginal(pThis, pInstance, hHandle);
 }
-
