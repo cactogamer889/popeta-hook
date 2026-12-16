@@ -23,7 +23,8 @@ void CPredictionSystem::RunPrediction(CNetworkGameClient* pNetworkGameClient, in
 
 void CPredictionSystem::Begin(CCSGOInput* pInput, CUserCmd* pUserCmd)
 {
-	if (!I::GlobalVars || !SDK::LocalPawn || !SDK::LocalController->IsPawnAlive())
+	// ponytail: LocalController null-check proprio — Begin pode ser chamado com cache stale/null
+	if (!I::GlobalVars || !SDK::LocalPawn || !SDK::LocalController || !SDK::LocalController->IsPawnAlive())
 		return;
 
 	if (this->nLastSequence == I::GlobalVars->nCurrentTick)
@@ -88,7 +89,8 @@ void CPredictionSystem::Begin(CCSGOInput* pInput, CUserCmd* pUserCmd)
 
 void CPredictionSystem::End(CCSGOInput* pInput, CUserCmd* pUserCmd)
 {
-	if (!I::GlobalVars || !SDK::LocalPawn || !SDK::LocalController->IsPawnAlive())
+	// ponytail: LocalController null-check proprio — Begin pode ser chamado com cache stale/null
+	if (!I::GlobalVars || !SDK::LocalPawn || !SDK::LocalController || !SDK::LocalController->IsPawnAlive())
 		return;
 
 	// run movement features
@@ -131,4 +133,3 @@ void CPredictionSystem::End(CCSGOInput* pInput, CUserCmd* pUserCmd)
 	// save for next call
 	this->nLastSequence = I::GlobalVars->nCurrentTick;
 }
-

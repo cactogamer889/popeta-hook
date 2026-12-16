@@ -417,6 +417,16 @@ bool CS_FASTCALL H::CreateMove(CCSGOInput* pInput, int nSlot, float flInputSampl
 
 	// ponytail: crash in-game, lobby OK. Bissect: logue 1x antes de cada etapa; ultima linha = crasha.
 	static bool s_bLogR0=false,s_bLogR1=false,s_bLogB0=false,s_bLogB1=false,s_bLogM0=false,s_bLogM1=false,s_bLogE0=false,s_bLogE1=false,s_bLogD0=false; if(!s_bLogR0){s_bLogR0=true;L_PRINT(LOG_INFO)<<"CreateMove stage: removals start";}
+	// ponytail: team-select = controller sem pawn handle valido; Get<>() com handle invalido lia lixo.
+	// So busca pawn quando handle valido; caso contrario aborta sem tocar features (1x log = bissect).
+	{ static bool s_bLogHandle{}; const auto hPawn = SDK::LocalController->GetPawnHandle();
+	  if (!hPawn.IsValid())
+	  {
+	    if (!s_bLogHandle) { s_bLogHandle = true; L_PRINT(LOG_INFO) << "CreateMove gate: pawn handle invalid (team-select) ctrl=" << reinterpret_cast<std::uintptr_t>(SDK::LocalController); }
+	    SDK::LocalPawn = nullptr;
+	    return bResult;
+	  }
+	}
 	SDK::LocalPawn = I::GameResourceService->pGameEntitySystem->Get<C_CSPlayerPawn>(SDK::LocalController->GetPawnHandle());
 	if (SDK::LocalPawn == nullptr)
 	{
@@ -493,6 +503,11 @@ __int64 CS_FASTCALL H::LevelShutdown(void* pClientModeShared)
 	const auto oLevelShutdown = hkLevelShutdown.GetOriginal();
 	// reset global variables since it got discarded by the game
 	I::GlobalVars = nullptr;
+	// ponytail: sem isto ponteiros cacheados do mapa anterior ficam stale na transicao
+	// team-select (LocalPawn/LocalController apontando p/ entidade morta = AV no 1o CreateMove novo)
+	SDK::LocalPawn = nullptr;
+	SDK::LocalController = nullptr;
+	SDK::Cmd = nullptr;
 
 	return oLevelShutdown(pClientModeShared);
 }
