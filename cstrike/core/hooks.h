@@ -36,7 +36,7 @@ namespace VTABLE
 		{
 			ONADDENTITY = 15U,
 			ONREMOVEENTITY = 16U,
-			CREATEMOVE = 21U,
+			// CREATEMOVE removido da vtable: hook e via PATTERNS::CREATE_MOVE (slot 21 nao e CreateMove)
 			MOUSEINPUTENABLED = 23U, // universal-offsets engine_structs MouseInputEnabled_vtable23
 			FRAMESTAGENOTIFY = 37U,
 		};

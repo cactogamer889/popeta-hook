@@ -3,8 +3,8 @@
 namespace PATTERNS
 {
 	const char* const GET_MATRIX_FOR_VIEW = "40 53 48 83 EC 60 0F 29 74 24 50 0F 57 DB F3 0F";
-	// blegacyatt verified CreateMove (4 args rcx,slot,bool,r9) @client 0xCFF7A0; old Popeta pattern was CreateMovePre
-	const char* const CREATE_MOVE = "48 8B C4 4C 89 40 18 48 89 48 08 55 53 57 41 55 48 8D A8";
+	// CreateMove via pattern (nao-vtable): universal @client 0xCFF7A0; vtable slot 21 e outra fn
+	const char* const CREATE_MOVE = "48 8B C4 4C 89 40 18 48 89 48 08 55 53 57 41 55";
 	const char* const LEVEL_INIT = "40 55 56 41 56 48 8D 6C 24 90 48 81 EC 70 01 00";
 	const char* const LEVEL_SHUTDOWN = "48 83 EC 28 48 8B 0D ? ? ? ? 48 8D 15 3E 4C";
 	const char* const OVERRIDE_VIEW = "40 53 57 48 83 EC 58 48 8B FA E8 ? ? ? ? 48";
