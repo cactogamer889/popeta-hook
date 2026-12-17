@@ -324,7 +324,8 @@ void CS_FASTCALL H::OverrideView(void* pClientModeCSNormal, CViewSetup* pSetup)
 	}
 
 	// botox camera.cpp:215 usa input->GetViewAngles() (fn do jogo), nao o campo cru
-	const QAngle_t viewAngles = I::Input->GetViewAngles();
+	// ponytail: campo cru @0x688 (kViewAngles) e seguro; a fn do pattern GET_VIEW_ANGLES e um callsite com outra assinatura
+	const QAngle_t viewAngles = I::Input->vecViewAngle;
 	const Vector_t eyePos = SDK::LocalPawn->GetEyePosition();
 
 	Vector_t forward{};
@@ -334,6 +335,8 @@ void CS_FASTCALL H::OverrideView(void* pClientModeCSNormal, CViewSetup* pSetup)
 	const Vector_t from = eyePos - forward * distance;
 
 	Ray_t ray{};
+	ray.m_vecStart = eyePos;
+	ray.m_vecEnd = from;
 	GameTrace_t trace{};
 	TraceFilter_t filter{ 0x1C3003, SDK::LocalPawn, nullptr, 4 };
 	if (I::GameTraceManager != nullptr && I::GameTraceManager->TraceShape(&ray, eyePos, from, &filter, &trace) && trace.m_pHitEntity != nullptr)

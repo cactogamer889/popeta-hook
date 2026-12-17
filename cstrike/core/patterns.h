@@ -11,6 +11,7 @@ namespace PATTERNS
 	extern const char* const ON_ADD_ENTITY;
 	extern const char* const ON_REMOVE_ENTITY;
 	extern const char* const GET_MATRIX_FOR_VIEW;
+	extern const char* const VIEW_MATRIX;
 	extern const char* const CREATE_MOVE;
 	extern const char* const LEVEL_INIT;
 	extern const char* const LEVEL_SHUTDOWN;

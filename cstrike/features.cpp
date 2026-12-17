@@ -28,6 +28,10 @@
 #include "core/convars.h"
 #include "core/sdk.h"
 #include "features/rage/antiaim.h"
+// used: view matrix global fallback
+#include "utilities/memory.h"
+#include "core/patterns.h"
+#include <cstring>
 
 bool F::Setup()
 {
@@ -88,6 +92,22 @@ static void RefreshLocalPlayer()
 void F::OnFrameStageNotify(int nStage)
 {
 	RefreshLocalPlayer();
+	// ponytail: hook GetMatrixForView nao dispara nesta build; a global abaixo e a mesma
+	// matriz que o jogo usa no w2s (botox core/features/esp/vp_grenade.cpp:70)
+	static float(*pViewMatrix)[4][4] = nullptr;
+	static bool bMatrixResolved = false;
+	if (!bMatrixResolved)
+	{
+		bMatrixResolved = true;
+		pViewMatrix = reinterpret_cast<float(*)[4][4]>(MEM::ResolveRelativeAddress(MEM::FindPattern(CLIENT_DLL, PATTERNS::VIEW_MATRIX), 0x3, 0x7));
+		if (pViewMatrix == nullptr)
+			L_PRINT(LOG_WARNING) << "view matrix pattern not found";
+	}
+	if (SDK::LocalPawn != nullptr)
+		SDK::CameraPosition = SDK::LocalPawn->GetEyePosition();
+	if (pViewMatrix != nullptr)
+		std::memcpy(&SDK::ViewMatrix, pViewMatrix, sizeof(float) * 16);
+
 	F::VISUALS::OnFrame(nStage);
 }
 
