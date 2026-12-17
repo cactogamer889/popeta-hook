@@ -626,8 +626,9 @@ static void ModulateBatchList(void* a1)
 void H::RenderBatchList(void* a1)
 {
 	const auto oOriginal = hkRenderBatchList.GetOriginal();
-	if (C_GET(bool, Vars.bWorldModulation))
-		ModulateBatchList(a1);
+	// ponytail: world modulation desativado a pedido (crash em investigation)
+	// if (C_GET(bool, Vars.bWorldModulation))
+	// 	ModulateBatchList(a1);
 
 	oOriginal(a1);
 }

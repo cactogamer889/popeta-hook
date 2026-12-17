@@ -109,8 +109,8 @@ bool F::VISUALS::CHAMS::OnDrawObject(void* pAnimatableSceneObjectDesc, void* pDx
 	if (C_GET(unsigned int, Vars.nRemovals) & ERemovalsDropdown::REMOVALS_LEGS && !I::Input->bInThirdPerson && pPlayerPawn == SDK::LocalPawn)
 		return true;
 
-	if (!C_GET(bool, Vars.bVisualChams))
-		return false;
+	// ponytail: chams desativado a pedido (crash em investigation); removals acima continuam ativos
+	return false;
 
 	if (!pPlayerPawn->IsOtherEnemy(SDK::LocalPawn))
 		return false;
