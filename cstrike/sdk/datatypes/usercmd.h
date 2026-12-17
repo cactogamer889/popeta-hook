@@ -340,8 +340,8 @@ public:
 	void PressButton(std::uint64_t button) noexcept
 	{
 		float frac = I::GlobalVars->flTickFraction1;
+		// botox c_user_cmd.cpp:124-131 — um evento de press só (release não vai no subtick)
 		this->WriteButtonEvent(button, true, frac);
-		this->WriteButtonEvent(button, false, frac + 0.001f);
 	}
 
 	int CalculateCmdCRCSize()
@@ -453,6 +453,39 @@ public:
 		csgoUserCmd.inputHistoryField.nCurrentSize = 0;
 		csgoUserCmd.inputHistoryField.nTotalSize = 0;
 		csgoUserCmd.inputHistoryField.pRep->nAllocatedSize = 0;
+	}
+
+	// @source: botox valve/structs/c_user_cmd.cpp:34-67
+	void SetButton(std::uint64_t button, bool down)
+	{
+		const bool bHeld = (nButtons.nValue & button) != 0;
+		if (bHeld != down)
+			nButtons.nValueChanged ^= button;
+		if (down)
+			nButtons.nValue |= button;
+		else
+			nButtons.nValue &= ~button;
+		SyncButtonsPB();
+	}
+
+	// mirrors CreateMove tail: field set + has-bit when non-zero, else zeroed + bit cleared
+	void SyncButtonsPB()
+	{
+		CBaseUserCmdPB* pBase = csgoUserCmd.pBaseCmd;
+		if (!pBase || !pBase->pInButtonState)
+			return;
+		CInButtonStatePB* pPb = pBase->pInButtonState;
+		const std::uint64_t values[3] = { nButtons.nValue, nButtons.nValueChanged, nButtons.nValueScroll };
+		std::uint64_t* fields[3] = { &pPb->nValue, &pPb->nValueChanged, &pPb->nValueScroll };
+		for (int i = 0; i < 3; i++)
+		{
+			*fields[i] = values[i];
+			if (values[i])
+				pPb->SetBits(1u << i);
+			else
+				pPb->ClearBits(1u << i);
+		}
+		pBase->SetBits(EBaseCmdBits::BASE_BITS_BUTTONPB);
 	}
 
 	void SetSubTickAngle(const QAngle_t& angView)

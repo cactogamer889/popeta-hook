@@ -85,9 +85,13 @@ void F::MISC::MOVEMENT::BunnyHop(CUserCmd* pCmd, C_CSPlayerPawn* pLocalPawn)
 		pBaseCmd->pInButtonState->nValue |= IN_JUMP;
 		pBaseCmd->pInButtonState->nValueChanged |= IN_JUMP;
 		pBaseCmd->pInButtonState->nValueScroll |= IN_JUMP;
-		pBaseCmd->pInButtonState->SetBits(EButtonStatePBBits::BUTTON_STATE_PB_BITS_BUTTONSTATE1);
-		pBaseCmd->pInButtonState->SetBits(EButtonStatePBBits::BUTTON_STATE_PB_BITS_BUTTONSTATE2);
-		pBaseCmd->pInButtonState->SetBits(EButtonStatePBBits::BUTTON_STATE_PB_BITS_BUTTONSTATE3);
+		// botox c_user_cmd.cpp:61-64 — só marca has-bit do campo non-zero
+		if (pBaseCmd->pInButtonState->nValue != 0)
+			pBaseCmd->pInButtonState->SetBits(EButtonStatePBBits::BUTTON_STATE_PB_BITS_BUTTONSTATE1);
+		if (pBaseCmd->pInButtonState->nValueChanged != 0)
+			pBaseCmd->pInButtonState->SetBits(EButtonStatePBBits::BUTTON_STATE_PB_BITS_BUTTONSTATE2);
+		if (pBaseCmd->pInButtonState->nValueScroll != 0)
+			pBaseCmd->pInButtonState->SetBits(EButtonStatePBBits::BUTTON_STATE_PB_BITS_BUTTONSTATE3);
 		pBaseCmd->SetBits(EBaseCmdBits::BASE_BITS_BUTTONPB);
 	}
 }
@@ -452,7 +456,7 @@ void F::MISC::MOVEMENT::ValidateUserCommand(CUserCmd* pCmd, CBaseUserCmdPB* pUse
 
 	// correct movement buttons while player move have different to buttons values
 	// clear all of the move buttons states
-	pCmd->nButtons.nValue &= (~IN_FORWARD | ~IN_BACK | ~IN_LEFT | ~IN_RIGHT);
+	pCmd->nButtons.nValue &= ~(IN_FORWARD | IN_BACK | IN_MOVELEFT | IN_MOVERIGHT);
 
 	// re-store buttons by active forward/side moves
 	if (pUserCmd->flForwardMove > 0.0f)
@@ -460,10 +464,11 @@ void F::MISC::MOVEMENT::ValidateUserCommand(CUserCmd* pCmd, CBaseUserCmdPB* pUse
 	else if (pUserCmd->flForwardMove < 0.0f)
 		pCmd->nButtons.nValue |= IN_BACK;
 
+	// protobuf leftmove: + is IN_MOVELEFT (botox create_move.cpp:41-52)
 	if (pUserCmd->flSideMove > 0.0f)
-		pCmd->nButtons.nValue |= IN_RIGHT;
+		pCmd->nButtons.nValue |= IN_MOVELEFT;
 	else if (pUserCmd->flSideMove < 0.0f)
-		pCmd->nButtons.nValue |= IN_LEFT;
+		pCmd->nButtons.nValue |= IN_MOVERIGHT;
 
 	if (!pInputEntry->pViewAngles->angValue.IsZero() && CONVAR::m_pitch && CONVAR::m_yaw)
 	{

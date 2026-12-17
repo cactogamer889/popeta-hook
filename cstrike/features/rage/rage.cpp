@@ -582,9 +582,14 @@ void F::RAGEBOT::RAGE::AutoRevolver(C_CSPlayerPawn* pLocalPawn, CUserCmd* pCmd)
 	}
 
 	if (ticks < 6)
-		pCmd->nButtons.nValue |= IN_ATTACK;
+		pCmd->SetButton(IN_ATTACK, true);
 	else if (ticks < 20)
-		pCmd->nButtons.nValue |= IN_SECOND_ATTACK;
+	{
+		pCmd->SetButton(IN_ATTACK, false);
+		pCmd->SetButton(IN_SECOND_ATTACK, true);
+	}
+	else
+		pCmd->SetButton(IN_SECOND_ATTACK, false);
 
 	if (ticks > 20)
 		ticks = 0;
@@ -644,10 +649,10 @@ void F::RAGEBOT::RAGE::OnMove(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd, CCSPlaye
 	if (C_GET(bool, Vars.bHideshots))
 		aimAngle.x -= 40;
 	pBaseCmd->pViewAngles->angValue = aimAngle;
-	pBaseCmd->pViewAngles->SetBits(EBaseCmdBits::BASE_BITS_VIEWANGLES);
+	pBaseCmd->SetBits(EBaseCmdBits::BASE_BITS_VIEWANGLES);
 	pBaseCmd->PressButton(IN_ATTACK);
 	debugMessage << "Sub-tick attack fraction: " << I::GlobalVars->flTickFraction1 << "\n";
-	pCmd->nButtons.nValue |= IN_ATTACK;
+	pCmd->SetButton(IN_ATTACK, true);
 
 	int originalTickCount = -1;
 	if (pCmd->csgoUserCmd.inputHistoryField.pRep->nAllocatedSize > 0)
@@ -663,32 +668,32 @@ void F::RAGEBOT::RAGE::OnMove(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd, CCSPlaye
 	if (C_GET(bool, Vars.bHideshots))
 		viewAngle->angValue.x += 40;
 	pInputEntry->pViewAngles = viewAngle;
-	pInputEntry->pViewAngles->nCachedBits = 64424509447;
+	pInputEntry->pViewAngles->SetBits(0x7); // x/y/z has bits (botox aimbot.cpp:530)
 
 	CCSGOInterpolationInfoPB_CL* cl_interp = pInputEntry->CreateInterpCL();
 	cl_interp->flFraction = frac;
-	cl_interp->nCachedBits = 21474836481;
+	cl_interp->SetBits(0x1);
 	pInputEntry->cl_interp = cl_interp;
 
 	CCSGOInterpolationInfoPB* sv_interp0 = pInputEntry->CreateInterp();
 	sv_interp0->flFraction = 0.f;
 	sv_interp0->nSrcTick = tick - 2;
 	sv_interp0->nDstTick = tick - 1;
-	sv_interp0->nCachedBits = 55834574855;
+	sv_interp0->SetBits(0x7);
 	pInputEntry->sv_interp0 = sv_interp0;
 
 	CCSGOInterpolationInfoPB* sv_interp1 = pInputEntry->CreateInterp();
 	sv_interp1->flFraction = 0.f;
 	sv_interp1->nSrcTick = tick - 1;
 	sv_interp1->nDstTick = tick;
-	sv_interp1->nCachedBits = 55834574855;
+	sv_interp1->SetBits(0x7);
 	pInputEntry->sv_interp1 = sv_interp1;
 
 	CCSGOInterpolationInfoPB* player_interp = pInputEntry->CreateInterp();
 	player_interp->flFraction = MATH::Max(cl_interp->flFraction - 0.05f, 0.f);
 	player_interp->nSrcTick = tick - 1;
 	player_interp->nDstTick = tick;
-	player_interp->nCachedBits = 55834574855;
+	player_interp->SetBits(0x7);
 	pInputEntry->player_interp = player_interp;
 
 	pInputEntry->nRenderTickCount = tick + 2;
@@ -696,11 +701,12 @@ void F::RAGEBOT::RAGE::OnMove(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd, CCSPlaye
 
 	pInputEntry->nPlayerTickCount = originalTickCount < 0 ? I::GlobalVars->nCurrentTick : originalTickCount;
 	pInputEntry->flPlayerTickFraction = I::GlobalVars->flTickFraction1;
-	pInputEntry->nCachedBits = 373662162463;
+	pInputEntry->SetBits(0x1E1F);
 
 	debugMessage << "Finished constructing input entry.\nLC Delta: " << pInputEntry->nPlayerTickCount - tick << "\n";
 
 	pCmd->csgoUserCmd.nAttack1StartHistoryIndex = 0;
+	pCmd->csgoUserCmd.CheckAndSetBits(ECSGOUserCmdBits::CSGOUSERCMD_BITS_ATTACK1START);
 	// AddInputHistoryEntry já inseriu a entry no rep (fn do jogo); .add() manual duplicaria.
 
 	std::string string = debugMessage.str();
