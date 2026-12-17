@@ -549,16 +549,9 @@ static void ModulateBatchList(void* a1)
 	__try
 	{
 		void** SceneObjectDesc = *reinterpret_cast<void***>(reinterpret_cast<uintptr_t>(a1) + 0x38);
-		if (SceneObjectDesc == nullptr)
-			return;
-
 		const char* something = reinterpret_cast<const char*(__fastcall*)(void*)>(*reinterpret_cast<void***>(SceneObjectDesc)[0])(SceneObjectDesc);
-		if (something == nullptr)
-			return;
 		auto classname = std::string_view(something);
 		auto v10 = *reinterpret_cast<void**>(reinterpret_cast<uintptr_t>(a1) + 0x18);
-		if (v10 == nullptr)
-			return;
 
 		class CAggregateSceneObjectData
 		{
@@ -588,14 +581,10 @@ static void ModulateBatchList(void* a1)
 		};
 
 		const uint32_t count = *reinterpret_cast<uint32_t*>(reinterpret_cast<uintptr_t>(a1) + 0x30);
-		if (count == 0 || count > 0x100000)
-			return;
 
 		for (uint32_t i = 0; i < count; ++i)
 		{
 			CMeshDrawPrimitive_t* meshDraw = (CMeshDrawPrimitive_t*)(reinterpret_cast<uintptr_t>(v10) + (0x68 * i));
-			if (!meshDraw)
-				continue;
 
 				// Particles, e.g. molotov
 				if (classname.find(CS_XOR("CParticleObjectDesc")) != std::string::npos)
@@ -604,10 +593,10 @@ static void ModulateBatchList(void* a1)
 				}
 
 			// World modulation
-			if (classname.find(CS_XOR("CAnimatableSceneObjectDesc")) != std::string::npos && meshDraw->m_pMaterial != nullptr)
+			if (classname.find(CS_XOR("CAnimatableSceneObjectDesc")) != std::string::npos)
 			{
-				const char* szMaterialName = meshDraw->m_pMaterial->GetName();
-				if (szMaterialName != nullptr && std::string_view(szMaterialName).find("props") != std::string::npos)
+				auto materialName = std::string_view(meshDraw->m_pMaterial->GetName());
+				if (materialName.find("props") != std::string::npos)
 					meshDraw->m_rgba = C_GET(ColorPickerVar_t, Vars.colProps).colValue;
 			}
 
@@ -616,14 +605,16 @@ static void ModulateBatchList(void* a1)
 					meshDraw->m_rgba = C_GET(ColorPickerVar_t, Vars.colMisc).colValue;
 				}
 
-			if (classname.find(CS_XOR("CAggregateSceneObjectDesc")) != std::string::npos && meshDraw->m_pObject != nullptr && meshDraw->m_pObject->data != nullptr)
+			if (classname.find(CS_XOR("CAggregateSceneObjectDesc")) != std::string::npos)
 			{
-				const int nObjectCount = meshDraw->m_pObject->count;
-				if (nObjectCount <= 0 || nObjectCount > 0x100000)
-					continue;
-				const Color_t colWorld = C_GET(ColorPickerVar_t, Vars.colWorld).colValue;
-				for (int j = 0; j < nObjectCount; ++j)
-					meshDraw->m_pObject->data[j].m_rgba = colWorld;
+				if (meshDraw->m_pObject)
+				{
+					for (int j = 0; j < meshDraw->m_pObject->count; ++j)
+					{
+						CAggregateSceneObjectData& data = meshDraw->m_pObject->data[j];
+						data.m_rgba = C_GET(ColorPickerVar_t, Vars.colWorld).colValue;
+					}
+				}
 			}
 		}
 	}
@@ -635,7 +626,7 @@ static void ModulateBatchList(void* a1)
 void H::RenderBatchList(void* a1)
 {
 	const auto oOriginal = hkRenderBatchList.GetOriginal();
-	if (a1 != nullptr && C_GET(bool, Vars.bWorldModulation))
+	if (C_GET(bool, Vars.bWorldModulation))
 		ModulateBatchList(a1);
 
 	oOriginal(a1);

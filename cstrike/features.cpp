@@ -66,8 +66,28 @@ void F::OnPresent()
 	D::Render();
 }
 
+// ponytail: visuals (esp, chams, thirdperson) dependem de SDK::LocalPawn/LocalController,
+// que so eram setados dentro do CreateMove. Com CreateMove desligado nada aparecia.
+// Atualiza aqui (main thread, todo stage) para os hooks de render terem o local sempre valido.
+static void RefreshLocalPlayer()
+{
+	if (I::Engine == nullptr || !I::Engine->IsConnected() || !I::Engine->IsInGame())
+		return;
+
+	SDK::LocalController = CCSPlayerController::GetLocalPlayerController();
+	if (SDK::LocalController == nullptr)
+	{
+		SDK::LocalPawn = nullptr;
+		return;
+	}
+
+	const CBaseHandle hPawn = SDK::LocalController->GetPawnHandle();
+	SDK::LocalPawn = hPawn.IsValid() ? I::GameResourceService->pGameEntitySystem->Get<C_CSPlayerPawn>(hPawn) : nullptr;
+}
+
 void F::OnFrameStageNotify(int nStage)
 {
+	RefreshLocalPlayer();
 	F::VISUALS::OnFrame(nStage);
 }
 
