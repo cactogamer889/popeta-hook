@@ -234,6 +234,7 @@ ViewMatrix_t* CS_FASTCALL H::GetMatrixForView(CRenderGameSystem* pRenderGameSyst
 	// get view matrix
 	if (pOutWorldToProjection != nullptr)
 		SDK::ViewMatrix = *pOutWorldToProjection;
+	{ static bool s_bLog{}; if (!s_bLog && pOutWorldToProjection != nullptr) { s_bLog = true; L_PRINT(LOG_INFO) << "GetMatrixForView FIRED m00=" << SDK::ViewMatrix[0][0] << " m33=" << SDK::ViewMatrix[3][3]; } }
 	// get camera position
 	// @note: ida @GetMatrixForView(global_pointer, pRenderGameSystem + 16, ...)
 	if (pViewRender != nullptr)
