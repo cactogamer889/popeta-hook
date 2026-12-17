@@ -84,9 +84,14 @@ bool H::Setup()
    L_PRINT(LOG_INFO) << CS_XOR("\"GetMatrixForView\" hook has been created");
 
 	// @ida: #STR: cl: CreateMove clamped invalid attack history index %d in frame history to -1. Was %d, frame history size %d.\n
+   // bisect: CM_TEST_OFF (project define) desliga o CreateMove inteiro
+#ifndef CM_TEST_OFF
    if (!hkCreateMove.Create(MEM::FindPattern(CLIENT_DLL, PATTERNS::CREATE_MOVE), reinterpret_cast<void*>(&CreateMove)))
     return false;
    L_PRINT(LOG_INFO) << CS_XOR("\"CreateMove\" hook has been created");
+#else
+   L_PRINT(LOG_INFO) << CS_XOR("\"CreateMove\" hook DISABLED (CM_TEST_OFF)");
+#endif
 
    if (!hkMouseInputEnabled.Create(MEM::GetVFunc(I::Input, VTABLE::CLIENT::MOUSEINPUTENABLED), reinterpret_cast<void*>(&MouseInputEnabled)))
    return false;
