@@ -61,11 +61,9 @@ void CPredictionSystem::Begin(CCSGOInput* pInput, CUserCmd* pUserCmd)
 	// store prediction state
 	predictionData.bInPrediction = I::Prediction->InPrediction;
 	predictionData.bFirstPrediction = I::Prediction->bFirstPrediction;
-	predictionData.bHasBeenPredicted = pUserCmd->bHasBeenPredicted;
 	predictionData.bShouldPredict = pNetworkGameClient->bShouldPredict;
 
 	// set prediction state
-	pUserCmd->bHasBeenPredicted = false;
 	pNetworkGameClient->bShouldPredict = true;
 	I::Prediction->bFirstPrediction = false;
 	I::Prediction->InPrediction = true;
@@ -127,7 +125,6 @@ void CPredictionSystem::End(CCSGOInput* pInput, CUserCmd* pUserCmd)
 	// restore prediction state
 	I::Prediction->bFirstPrediction = predictionData.bFirstPrediction;
 	I::Prediction->InPrediction = predictionData.bInPrediction;
-	pUserCmd->bHasBeenPredicted = predictionData.bHasBeenPredicted;
 	pNetworkGameClient->bShouldPredict = predictionData.bShouldPredict;
 
 	// save for next call

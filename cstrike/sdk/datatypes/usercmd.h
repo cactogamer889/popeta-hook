@@ -39,26 +39,29 @@ enum ESubtickMoveStepBits : std::uint32_t
 	MOVESTEP_BITS_PRESSED = 0x2U,
 	MOVESTEP_BITS_WHEN = 0x4U,
 	MOVESTEP_BITS_ANALOG_FORWARD_DELTA = 0x8U,
-	MOVESTEP_BITS_ANALOG_LEFT_DELTA = 0x10U
+	MOVESTEP_BITS_ANALOG_LEFT_DELTA = 0x10U,
+	MOVESTEP_BITS_ANALOG_PITCH_DELTA = 0x20U,
+	MOVESTEP_BITS_ANALOG_YAW_DELTA = 0x40U
 };
 
 enum EInputHistoryBits : std::uint32_t
 {
-	INPUT_HISTORY_BITS_VIEWANGLES = 0x1U, // seems fine
-	INPUT_HISTORY_BITS_SHOOTPOSITION = 0x20U, // FIXED . ,
-	INPUT_HISTORY_BITS_TARGETHEADPOSITIONCHECK = 0x40U, // dont care (has-bit 0x40; 0x4 = sv_interp0)
-	INPUT_HISTORY_BITS_TARGETABSPOSITIONCHECK = 0x8U, //dont care
-	INPUT_HISTORY_BITS_TARGETANGCHECK = 0x10U, // dont care
-	INPUT_HISTORY_BITS_CL_INTERP = 0x10U, // Fixed.
-	INPUT_HISTORY_BITS_SV_INTERP0 = 0x4U, // Fixed.
-	INPUT_HISTORY_BITS_SV_INTERP1 = 0x8U, // fixed.
-	INPUT_HISTORY_BITS_PLAYER_INTERP = 0x10U, // fixed.
-	INPUT_HISTORY_BITS_RENDERTICKCOUNT = 0x200U, // correct.
-	INPUT_HISTORY_BITS_RENDERTICKFRACTION = 0x400U, // dont care
-	INPUT_HISTORY_BITS_PLAYERTICKCOUNT = 0x800U, // correct
-	INPUT_HISTORY_BITS_PLAYERTICKFRACTION = 0x1000U, // dont care
-	INPUT_HISTORY_BITS_FRAMENUMBER = 0x2000U, // dont care
-	INPUT_HISTORY_BITS_TARGETENTINDEX = 0x4000U // correct.
+	// @source: botox valve/structs/c_user_cmd.h:29-46 (ordem = ordem dos campos do proto)
+	INPUT_HISTORY_BITS_VIEWANGLES = 0x00000001u,
+	INPUT_HISTORY_BITS_CL_INTERP = 0x00000002u,
+	INPUT_HISTORY_BITS_SV_INTERP0 = 0x00000004u,
+	INPUT_HISTORY_BITS_SV_INTERP1 = 0x00000008u,
+	INPUT_HISTORY_BITS_PLAYER_INTERP = 0x00000010u,
+	INPUT_HISTORY_BITS_SHOOTPOSITION = 0x00000020u,
+	INPUT_HISTORY_BITS_TARGETHEADPOSITIONCHECK = 0x00000040u,
+	INPUT_HISTORY_BITS_TARGETABSPOSITIONCHECK = 0x00000080u,
+	INPUT_HISTORY_BITS_TARGETANGCHECK = 0x00000100u,
+	INPUT_HISTORY_BITS_RENDERTICKCOUNT = 0x00000200u,
+	INPUT_HISTORY_BITS_RENDERTICKFRACTION = 0x00000400u,
+	INPUT_HISTORY_BITS_PLAYERTICKCOUNT = 0x00000800u,
+	INPUT_HISTORY_BITS_PLAYERTICKFRACTION = 0x00001000u,
+	INPUT_HISTORY_BITS_FRAMENUMBER = 0x00002000u,
+	INPUT_HISTORY_BITS_TARGETENTINDEX = 0x00004000u
 };
 
 enum EButtonStatePBBits : uint32_t
@@ -138,21 +141,30 @@ class CBasePB
 private:
 	void* VTable; // 0x0 VTABLE
 public:
-	// CachedSize u64 @0x8, _has_bits_ u32 @0x10 (blegacy dump has_bits_offset=16)
-	std::uint64_t nCachedBits; // 0x8
-	std::uint32_t nHasBits; // 0x10
-	MEM_PAD(0x4); // 0x14 pad to keep derived first fields at 0x18 / sizeof 0x18
-
-	void SetBits(std::uint64_t nBits)
+	// @source: botox valve/structs/c_user_cmd.h:99-121 (protobuf ABI)
+	void* pInternalMetadata; // 0x8
+	union
 	{
-		// @note: blegacy/live — ONLY cached bits. Marking nHasBits here is a crash machine:
-		// serialize then reads a field whose message was never allocated (CT spawn rage entry).
-		nCachedBits |= nBits;
+		struct
+		{
+			std::uint32_t nHasBits; // 0x10
+			std::uint32_t nCachedSize; // 0x14
+		};
+		std::uint64_t nCachedBits; // 0x10 como u64 (has bits + cached size juntos)
+	};
+
+	void SetBits(std::uint32_t nBits)
+	{
+		nHasBits |= nBits;
+	}
+
+	void ClearBits(std::uint32_t nBits)
+	{
+		nHasBits &= ~nBits;
 	}
 };
 
 static_assert(sizeof(CBasePB) == 0x18);
-static_assert(offsetof(CBasePB, nCachedBits) == 0x8);
 static_assert(offsetof(CBasePB, nHasBits) == 0x10);
 
 class CMsgQAngle : public CBasePB
@@ -283,10 +295,12 @@ public:
 	std::int32_t nRandomSeed; // 0x6C
 	std::int32_t nMousedX; // 0x70
 	std::int32_t nMousedY; // 0x74
-	std::uint32_t nPawnEntityHandle; // 0x78 (live dump RE cliente atual + universal; proto Impl_ antigo discorda)
+	// @source: botox valve/structs/c_user_cmd.h:210-215
+	std::uint32_t nPredictionOffsetTicksX256; // 0x78
 	std::uint32_t nConsumedServerAngleChanges; // 0x7C
 	std::int32_t nCmdFlags; // 0x80
-	std::uint32_t nPredictionOffsetTicksX256; // 0x84
+	std::uint16_t nPawnEntityHandle; // 0x84
+	MEM_PAD(0x2);
 
 	CSubtickMoveStep* AddSubtickMove()
 	{
@@ -341,11 +355,18 @@ static_assert(sizeof(CBaseUserCmdPB) == 0x88);
 class CCSGOUserCmdPB
 {
 public:
-	// CS2 build 14201 (cs2-universal-offsets engine/csgousercmdpb.h)
-	std::uint32_t nHasBits; // 0x0
-	MEM_PAD(0x4);
-	std::uint64_t nCachedSize; // 0x8
-	MEM_PAD(0x8);
+	// @source: botox valve/structs/c_user_cmd.h:231-242 (head = CBasePB)
+	void* VTable; // 0x0
+	void* pInternalMetadata; // 0x8
+	union
+	{
+		struct
+		{
+			std::uint32_t nHasBits; // 0x10
+			std::uint32_t nCachedSize; // 0x14
+		};
+		std::uint64_t nCachedBits;
+	};
 	RepeatedPtrField_t<CCSGOInputHistoryEntryPB> inputHistoryField; // 0x18
 	CBaseUserCmdPB* pBaseCmd; // 0x30
 	bool bLeftHandDesired; // 0x38
@@ -377,18 +398,12 @@ static_assert(sizeof(CInButtonState) == 0x20);
 class CUserCmd
 {
 public:
-	// vtbl+has uso: vfptr 0x0, command_number int64 0x8, pb 0x10 (0x48)
-	void* pVTable; // 0x0
-	std::int64_t nCommandNumber; // 0x8
+	// @source: botox valve/structs/c_user_cmd.h:244-268 (slot stride 0x98, só o head mapeado)
+	MEM_PAD(0x8); // 0x0
+	std::uint32_t nCommandNumber; // 0x8
 	CCSGOUserCmdPB csgoUserCmd; // 0x10
 	CInButtonState nButtons; // 0x58
-	MEM_PAD(0x8); // 0x78
-	double flLastServerTime; // 0x80
-	bool bHasBeenPredicted; // 0x88
-	MEM_PAD(0x3);
-	std::int32_t nFlag; // 0x8C
-	std::int32_t nCmdType; // 0x90
-	MEM_PAD(0x4); // 0x94
+	MEM_PAD(0x20); // 0x78..0x98 restante do slot (não mapeado)
 
 	CCSGOInputHistoryEntryPB* GetInputHistoryEntry(int nIndex)
 	{
@@ -458,4 +473,3 @@ static_assert(sizeof(CUserCmd) == 0x98);
 static_assert(offsetof(CUserCmd, nCommandNumber) == 0x8);
 static_assert(offsetof(CUserCmd, csgoUserCmd) == 0x10);
 static_assert(offsetof(CUserCmd, nButtons) == 0x58);
-static_assert(offsetof(CUserCmd, bHasBeenPredicted) == 0x88);

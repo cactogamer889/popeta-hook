@@ -472,7 +472,7 @@ bool CS_FASTCALL H::MouseInputEnabled(void* pThisptr)
 	{ static bool s_m{}; if (!s_m) { s_m = true; L_PRINT(LOG_INFO) << "MouseInputEnabled hook FIRED opened=" << MENU::bMainWindowOpened; } }
 	const auto oMouseInputEnabled = hkMouseInputEnabled.GetOriginal();
 	if (oMouseInputEnabled == nullptr)
-		return true;
+		return false;
 	return MENU::bMainWindowOpened ? false : oMouseInputEnabled(pThisptr);
 }
 
