@@ -134,9 +134,13 @@ void F::OnCreateMove(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd, CCSPlayerControll
 {
 	// ponytail: granular bisect 1x — tag antes de cada etapa; ultima tag = crasha
 	#define FSTEP(n) static bool s_##n{}; if(!s_##n){s_##n=true;L_PRINT(LOG_INFO) << "F::OnCreateMove: " #n;}
+	// ponytail: bisect m05765 (user) — so MISC dentro do CreateMove (bhop/jump etc); resto desligado ate achar o crash
 	FSTEP(misc_start)
 	F::MISC::OnMove(pCmd, pBaseCmd, pLocalController, SDK::LocalPawn);
-	FSTEP(misc_done) FSTEP(legit_start)
+	FSTEP(misc_done)
+	return;
+#if 0
+	FSTEP(legit_start)
 	F::LEGITBOT::OnMove(pCmd, pBaseCmd, pLocalController, SDK::LocalPawn);
 	FSTEP(legit_done) FSTEP(rage_start)
 	F::RAGEBOT::OnMove(pCmd, pBaseCmd, pLocalController, SDK::LocalPawn);
@@ -166,6 +170,7 @@ void F::OnCreateMove(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd, CCSPlayerControll
 		// movement correction & anti-untrusted
 		F::MISC::MOVEMENT::ValidateUserCommand(pCmd, pBaseCmd, pInputEntry, angCorrectionView);
 	}
+#endif
 }
 
 bool F::OnDrawObject(void* pAnimatableSceneObjectDesc, void* pDx11, CMeshData* arrMeshDraw, int nDataCount, void* pSceneView, void* pSceneLayer, void* pUnk, void* pUnk2)

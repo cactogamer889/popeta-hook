@@ -57,13 +57,17 @@ public:
 	static constexpr std::ptrdiff_t kUserCmds = 0xB58;
 	static constexpr std::size_t kUserCmdStride = 0x440;
 
-	MEM_PAD(0x250);
-	bool bBlockShot;
-	bool bInThirdPerson;
-	MEM_PAD(0x6);
-	QAngle_t angThirdPersonAngles;
-	MEM_PAD(0x14);
-	std::uint64_t nKeyboardPressed;
+	// third person state: botox valve/structs/c_csgo_input.h reads the flag offset from
+	// "41 C6 80 ? ? ? ? ? F3 41 0F 11 80" + 3 => 0x229 (client.dll, confirmed by disasm
+	// cmp/mov byte [r8+0x229], angles written at +0x230/+0x234, +0x238 = 30.0f)
+	MEM_PAD(0x229);
+	bool bInThirdPerson; // 0x0229
+	MEM_PAD(0x6); // 0x022A
+	QAngle_t angThirdPersonAngles; // 0x0230 (x 0x230, y 0x234, z 0x238)
+	MEM_PAD(0x14); // 0x023C
+	bool bBlockShot; // 0x0250
+	MEM_PAD(0x27); // 0x0251
+	std::uint64_t nKeyboardPressed; // 0x0278
 	std::uint64_t nMouseWheelheelPressed;
 	std::uint64_t nUnPressed;
 	std::uint64_t nKeyboardCopy;
@@ -72,8 +76,8 @@ public:
 	float flUpMove;
 	Vector2D_t nMousePos;
 	std::int32_t SubticksCount;
-	MEM_PAD(0x120);
-	QAngle_t vecViewAngle; //0x0688 (kViewAngles; antigos usos liam pad ~0x3D4)
+	MEM_PAD(0x3D8); // 0x2B0 -> 0x688
+	QAngle_t vecViewAngle; //0x0688 (kViewAngles; GetViewAngles disasm: lea rcx+0x688)
 	std::int32_t nTargetHandle;
 	MEM_PAD(0x230);
 	std::int32_t nAttackStartHistoryIndex1;

@@ -461,8 +461,9 @@ bool CS_FASTCALL H::CreateMove(CCSGOInput* pInput, int nSlot, float flInputSampl
 
 	// ponytail: heartbeat — prova frames continuos apos arma valida
 	{ static int s_hb{}; if (++s_hb % 500 == 0) L_PRINT(LOG_INFO) << "CreateMove heartbeat n=" << s_hb; }
-	double_tap();
 	{ static bool s_dtDone{}; if (!s_dtDone) { s_dtDone = true; L_PRINT(LOG_INFO) << "CreateMove stage: double_tap done"; } }
+	// ponytail: bisect m05765 (user) — double_tap fora do CreateMove ate achar o crash
+	// double_tap();
 	return bResult;
 }
 

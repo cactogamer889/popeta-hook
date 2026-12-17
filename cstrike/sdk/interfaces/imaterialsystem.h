@@ -61,7 +61,7 @@ class CObjectInfo
 
 class CSceneAnimatableObject
 {
-	MEM_PAD(0xB8);
+	MEM_PAD(0xC0); // botox sheen.cpp:151/155: "+0xc0 = owner entity handle ( ZOPA c_scene_animatable_object m_owner ); only compared, never followed"
 	CBaseHandle hOwner;
 };
 
