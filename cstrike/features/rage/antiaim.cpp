@@ -282,24 +282,20 @@ inline QAngle_t CalcAngles(Vector_t viewPos, Vector_t aimPos)
 void CS_FASTCALL H::OverrideView(void* pClientModeCSNormal, CViewSetup* pSetup)
 {
 	// @source: botox core/hooks/client/client_hooks.cpp:38-43 (original PRIMEIRO) +
-	// core/features/view/view.cpp:405-431 (aspect) + core/features/world/camera.cpp:187-248 (third person)
+	// core/features/world/camera.cpp:187-248 (third person) + core/features/view/view.cpp:405-431 (aspect)
 	const auto oOverrideView = hkOverrideView.GetOriginal();
 	if (oOverrideView == nullptr)
 		return;
 
 	oOverrideView(pClientModeCSNormal, pSetup);
-	if (pSetup == nullptr)
+	if (pSetup == nullptr || I::Input == nullptr)
 		return;
 
-	// aspect ratio: botox view.cpp:417-430 — scale fov, grava ratio @0x4D4, liga o bit explicito @0x551.
-	// g_set_aspect_flag do botox: so limpa o bit que NOS ligamos, senao apaga o flag do proprio jogo.
+	// aspect ratio: so grava quando o usuario setou (>0); sem mexer no fov daqui
 	static bool s_bAspectSet = false;
-	if (const float aspectRatio = C_GET(float, Vars.flAspectRatio); aspectRatio > 0.f)
+	if (const float flAspect = C_GET(float, Vars.flAspectRatio); flAspect > 0.f)
 	{
-		const float flRatio = MATH::Clamp(aspectRatio, 0.25f, 4.f);
-		constexpr float k_half = 3.14159265f / 360.f;
-		pSetup->flFov = MATH::Clamp(std::atan(std::tan(pSetup->flFov * k_half) * (flRatio * 0.75f)) / k_half, 1.f, 179.f);
-		pSetup->flAspectRatio = flRatio;
+		pSetup->flAspectRatio = MATH::Clamp(flAspect, 0.25f, 4.f);
 		pSetup->nFlags |= 2;
 		s_bAspectSet = true;
 	}
@@ -309,44 +305,35 @@ void CS_FASTCALL H::OverrideView(void* pClientModeCSNormal, CViewSetup* pSetup)
 		s_bAspectSet = false;
 	}
 
-	// ponytail: fov daqui sai do GetFOV hook (hooks.cpp H::GetFOV); mexer em flFov duas vezes dobrava o pitch da camera
-	if (I::Input == nullptr || SDK::LocalPawn == nullptr)
-		return;
-	if (!I::Engine->IsConnected() || !I::Engine->IsInGame() || SDK::LocalController == nullptr || !SDK::LocalController->IsPawnAlive())
-		return;
+	// third person: botox camera.cpp:195-213 decide e RESTAURA sempre que nao quer
+	const bool bWanted = C_GET(bool, Vars.bThirdPerson)
+		&& I::Engine != nullptr && I::Engine->IsConnected() && I::Engine->IsInGame()
+		&& SDK::LocalController != nullptr && SDK::LocalController->IsPawnAlive()
+		&& SDK::LocalPawn != nullptr;
 
-	if (!C_GET(bool, Vars.bThirdPerson))
+	if (!bWanted)
 	{
-		// camera restore: botox camera.cpp:187-193
+		// camera_restore: botox camera.cpp:187-193
 		if (I::Input->bInThirdPerson)
 			I::Input->bInThirdPerson = false;
 		return;
 	}
 
-	// botox camera.cpp:215 usa input->GetViewAngles() (fn do jogo), nao o campo cru
-	// ponytail: campo cru @0x688 (kViewAngles) e seguro; a fn do pattern GET_VIEW_ANGLES e um callsite com outra assinatura
+	// ponytail: campo cru @0x688 (kViewAngles); a fn do pattern GET_VIEW_ANGLES e um callsite com outra assinatura
 	const QAngle_t viewAngles = I::Input->vecViewAngle;
 	const Vector_t eyePos = SDK::LocalPawn->GetEyePosition();
 
 	Vector_t forward{};
 	MATH::AngleVectors(QAngle_t{ viewAngles.x, viewAngles.y, 0.f }, &forward, nullptr, nullptr);
 
-	float distance = static_cast<float>(C_GET(int, Vars.nThirdPersonDistance));
-	const Vector_t from = eyePos - forward * distance;
+	const float distance = static_cast<float>(C_GET(int, Vars.nThirdPersonDistance));
 
-	Ray_t ray{};
-	ray.m_vecStart = eyePos;
-	ray.m_vecEnd = from;
-	GameTrace_t trace{};
-	TraceFilter_t filter{ 0x1C3003, SDK::LocalPawn, nullptr, 4 };
-	if (I::GameTraceManager != nullptr && I::GameTraceManager->TraceShape(&ray, eyePos, from, &filter, &trace) && trace.m_pHitEntity != nullptr)
-		distance *= MATH::Clamp(trace.m_flFraction, 0.05f, 1.f);
-
+	// botox camera.cpp:229-236: liga o flag do jogo e move a camera; o modelo aparece
+	// porque a camera sai do olho, sem escrever angThirdPersonAngles (o jogo escreve +0x230/0x234 sozinho)
 	I::Input->bInThirdPerson = true;
 	pSetup->vecOrigin = eyePos - forward * distance;
 	// yaw do setup = yaw do input, senao o player "swaya" ao girar (botox camera.cpp:234)
 	pSetup->angView = QAngle_t{ viewAngles.x, viewAngles.y, 0.f };
-	I::Input->angThirdPersonAngles = QAngle_t{ viewAngles.x, viewAngles.y, 30.f };
 }
 
 void CS_FASTCALL H::ValidateInput(void* pStruct, void* pPB, bool bFlag)
