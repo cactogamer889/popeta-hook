@@ -5,8 +5,9 @@ namespace PATTERNS
 	const char* const GET_MATRIX_FOR_VIEW = "40 53 48 83 EC 60 0F 29 74 24 50 0F 57 DB F3 0F";
 	// CreateMove via pattern (nao-vtable): universal @client 0xCFF7A0; vtable slot 21 e outra fn
 	const char* const CREATE_MOVE = "48 8B C4 4C 89 40 18 48 89 48 08 55 53 57 41 55";
-	const char* const LEVEL_INIT = "40 55 56 41 56 48 8D 6C 24 90 48 81 EC 70 01 00";
-	const char* const LEVEL_SHUTDOWN = "48 83 EC 28 48 8B 0D ? ? ? ? 48 8D 15 3E 4C";
+	// botox patterns: 1 hit cada no client.dll atual (LevelInit rva 0xB932B0, LevelShutdown rva 0xB933B0 = xref de "map_shutdown")
+	const char* const LEVEL_INIT = "48 89 74 24 ? 57 48 83 EC ? 48 8B 0D ? ? ? ? 48 8B FA";
+	const char* const LEVEL_SHUTDOWN = "48 83 EC ? 48 8B 0D ? ? ? ? 48 8D 15 ? ? ? ? 45 33 C9 45 33 C0 48 8B 01 FF 50 ? 48 85 C0 74 ? 48 8B 0D ? ? ? ? 48 8B D0 4C 8B 01 41 FF 50 ? 48 83 C4 ? E9";
 	const char* const OVERRIDE_VIEW = "40 53 57 48 83 EC 58 48 8B FA E8 ? ? ? ? 48";
 	const char* const VALIDATE_INPUT = "48 89 5C 24 18 55 57 41 56 48 8D 6C 24 C9 48 81";
 	const char* const DRAW_OBJECT = "48 8B C4 4C 89 48 20 4C 89 40 18 88 50 10 48 89 48 08 55 48";
@@ -29,8 +30,9 @@ namespace PATTERNS
 	const char* const SET_MESSAGE_DATA = "48 89 5C 24 20 55 56 57 48 83 EC 30 49 8B C0 48";
 
 	const char* const TASER_PARTICLE_CALL = "E8 ? ? ? ? F3 0F 10 44 24 ? F3 0F 11 87 ? ? ? ? FF C3";
-	// client DrawTaser fn (resolves [rcx+0x38] handle -> entity, calls particle mgr), 1 hit @client fo 0xD1AE10
-	const char* const TASER_PARTICLE_FN = "48 83 EC 58 8B 51 38 45 33 D2 83 FA FF 74 ? 4C 8B 05 3A CE 64 01 4D 85 C0 74 ? 83 FA FE 74 ? 8B C2 25 FF 7F ? 00 8B C8 48 C1 E8 ? ? ? ? C0 4D 85 C9 74 ? 81 E1";
+	// client DrawTaser fn (resolves [rcx+0x38] handle -> entity, calls particle mgr), 1 hit @client fo 0xD1AE40
+	// (globals/displacements mudam a cada build: so o prologo estavel)
+	const char* const TASER_PARTICLE_FN = "48 83 EC 58 8B 51 38 45 33 D2 83 FA FF 74 ? 4C";
 
 	const char* const SET_TYPE_KV3 = "40 53 48 83 EC 30 80 FA 06 0F B6 C2 41 B9 16 00";
 	const char* const LOAD_KEYVALUES = "48 89 5C 24 10 48 89 6C 24 18 48 89 7C 24 20 41 54 41 56 41 57 48 83 EC 50 4D 8B F9";
@@ -78,7 +80,8 @@ namespace PATTERNS
 	const char* const SET_MESSAGE_FIELD_UINT32_CALL = "E8 ? ? ? ? 48 89 43 ? 48 8B 43 ? F3 0F 10 45";
 	const char* const SET_MESSAGE_FIELD_BOOL_CALL = "E8 ? ? ? ? 48 89 43 ? 8B 45";
 	// cs2-universal-offsets build14201 CreateSubtickMoveStep (alloc 0x38 when rcx==nullptr)
-	const char* const ADD_SUBTICK_MOVE_STEP_CALL = "48 89 5C 24 10 57 48 83 EC 20 33 DB 48 8B F9 48 85 C9 75 2D B9 38 00 00 00 E8 B2 42";
+	// botox c_user_cmd.cpp:120 callsite do CreateMaybeMessage<CSubtickMoveStep>, 1 hit @client 0xB580AC
+	const char* const ADD_SUBTICK_MOVE_STEP_CALL = "E8 ? ? ? ? 48 8B D0 48 8B CF E8 ? ? ? ? 48 8B D0";
 	// proto New factories (alloc size + ctor-call distinguished; 72B unique in client.dll build14201, disasm-verified field stores +0x18/+0x20/+0x28/+0x40)
 	const char* const CREATE_QANGLE_MSG = "48 89 5C 24 10 57 48 83 EC 20 33 DB 48 8B F9 48 85 C9 75 ? B9 28 00 00 00 E8 ? ? ? ? 48 85 C0 74 ? 45 33 C0 33 D2 48 8B C8 E8 ? ? ? ? 48 8B D8 48 8B C3 48 8B 5C 24 38 48 83 C4 20 5F C3 4C 8D 05 88 8D C6 01";
 	const char* const CREATE_VECTOR_MSG = "48 89 5C 24 10 57 48 83 EC 20 33 DB 48 8B F9 48 85 C9 75 ? B9 28 00 00 00 E8 ? ? ? ? 48 85 C0 74 ? 45 33 C0 33 D2 48 8B C8 E8 ? ? ? ? 48 8B D8 48 8B C3 48 8B 5C 24 38 48 83 C4 20 5F C3 4C 8D 05 28 83 C6 01";
@@ -95,5 +98,3 @@ namespace PATTERNS
 	const char* const ON_ADD_ENTITY = "48 89 74 24 10 57 48 83 EC 20 41 B9 FF 7F 00 00 41 8B C0 41 23 C1 48 8B F2 41 83 F8 FF 48 8B F9 44 0F 45 C8 41 81 F9 00 40 00 00 73 0D FF 81 20";
 	const char* const ON_REMOVE_ENTITY = "48 89 74 24 10 57 48 83 EC 20 41 B9 FF 7F 00 00 41 8B C0 41 23 C1 48 8B F2 41 83 F8 FF 48 8B F9 44 0F 45 C8 41 81 F9 00 40 00 00 73 08 FF 89 20";
 }
-
-

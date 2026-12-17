@@ -305,7 +305,7 @@ public:
 	CSubtickMoveStep* AddSubtickMove()
 	{
 		using fn_add_subtick_move_step = CSubtickMoveStep* (__fastcall*)(void*);
-		static fn_add_subtick_move_step fn_create_new_subtick_move_step = reinterpret_cast<fn_add_subtick_move_step>(MEM::FindPattern(CLIENT_DLL, PATTERNS::ADD_SUBTICK_MOVE_STEP_CALL));
+		static fn_add_subtick_move_step fn_create_new_subtick_move_step = reinterpret_cast<fn_add_subtick_move_step>(MEM::GetAbsoluteAddress(MEM::FindPattern(CLIENT_DLL, PATTERNS::ADD_SUBTICK_MOVE_STEP_CALL), 0x1));
 
 		if (subtickMovesField.pRep && subtickMovesField.nCurrentSize < subtickMovesField.pRep->nAllocatedSize)
 			return subtickMovesField.pRep->tElements[subtickMovesField.nCurrentSize++];
