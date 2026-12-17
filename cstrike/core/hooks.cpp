@@ -542,21 +542,23 @@ void* CS_FASTCALL H::IsRelativeMouseMode(void* pThisptr, bool bActive)
 	return oIsRelativeMouseMode(pThisptr, bActive);
 }
 
-void H::RenderBatchList(void* a1)
+// ponytail: botox guards everything with SEH + pointer sanity (world/scene.cpp tint_records/tint_primitives).
+// Sem isso, um desc/material nulo no fim do mapa derruba o jogo com world modulation ligado.
+static void ModulateBatchList(void* a1)
 {
-	const auto oOriginal = hkRenderBatchList.GetOriginal();
-	if (!C_GET(bool, Vars.bWorldModulation))
+	__try
 	{
-		oOriginal(a1);
-		return;
-	}
-	void** SceneObjectDesc = *reinterpret_cast<void***>(reinterpret_cast<uintptr_t>(a1) + 0x38);
+		void** SceneObjectDesc = *reinterpret_cast<void***>(reinterpret_cast<uintptr_t>(a1) + 0x38);
+		if (SceneObjectDesc == nullptr)
+			return;
 
-	if (SceneObjectDesc)
-	{
 		const char* something = reinterpret_cast<const char*(__fastcall*)(void*)>(*reinterpret_cast<void***>(SceneObjectDesc)[0])(SceneObjectDesc);
+		if (something == nullptr)
+			return;
 		auto classname = std::string_view(something);
 		auto v10 = *reinterpret_cast<void**>(reinterpret_cast<uintptr_t>(a1) + 0x18);
+		if (v10 == nullptr)
+			return;
 
 		class CAggregateSceneObjectData
 		{
@@ -585,16 +587,15 @@ void H::RenderBatchList(void* a1)
 			Color_t m_rgba;
 		};
 
-		uint32_t count = *reinterpret_cast<uint32_t*>(reinterpret_cast<uintptr_t>(a1) + 0x30);
+		const uint32_t count = *reinterpret_cast<uint32_t*>(reinterpret_cast<uintptr_t>(a1) + 0x30);
+		if (count == 0 || count > 0x100000)
+			return;
 
-		if (v10)
+		for (uint32_t i = 0; i < count; ++i)
 		{
-			for (uint32_t i = 0; i < count; ++i)
-			{
-				CMeshDrawPrimitive_t* meshDraw = (CMeshDrawPrimitive_t*)(reinterpret_cast<uintptr_t>(v10) + (0x68 * i));
-
-				if (!meshDraw)
-					continue;
+			CMeshDrawPrimitive_t* meshDraw = (CMeshDrawPrimitive_t*)(reinterpret_cast<uintptr_t>(v10) + (0x68 * i));
+			if (!meshDraw)
+				continue;
 
 				// Particles, e.g. molotov
 				if (classname.find(CS_XOR("CParticleObjectDesc")) != std::string::npos)
@@ -602,35 +603,40 @@ void H::RenderBatchList(void* a1)
 					meshDraw->m_rgba = C_GET(ColorPickerVar_t, Vars.colParticles).colValue;
 				}
 
-				// World modulation
-				if (classname.find(CS_XOR("CAnimatableSceneObjectDesc")) != std::string::npos)
-				{
-					auto materialName = std::string_view(meshDraw->m_pMaterial->GetName());
-					if (materialName.find("props") != std::string::npos)
-					{
-						meshDraw->m_rgba = C_GET(ColorPickerVar_t, Vars.colProps).colValue;
-					}
-				}
+			// World modulation
+			if (classname.find(CS_XOR("CAnimatableSceneObjectDesc")) != std::string::npos && meshDraw->m_pMaterial != nullptr)
+			{
+				const char* szMaterialName = meshDraw->m_pMaterial->GetName();
+				if (szMaterialName != nullptr && std::string_view(szMaterialName).find("props") != std::string::npos)
+					meshDraw->m_rgba = C_GET(ColorPickerVar_t, Vars.colProps).colValue;
+			}
 
 				if (classname.find(CS_XOR("CBaseSceneObjectDesc")) != std::string::npos)
 				{
 					meshDraw->m_rgba = C_GET(ColorPickerVar_t, Vars.colMisc).colValue;
 				}
 
-				if (classname.find(CS_XOR("CAggregateSceneObjectDesc")) != std::string::npos)
-				{
-					if (meshDraw->m_pObject)
-					{
-						for (int j = 0; j < meshDraw->m_pObject->count; ++j)
-						{
-							CAggregateSceneObjectData& data = meshDraw->m_pObject->data[j];
-							data.m_rgba = C_GET(ColorPickerVar_t, Vars.colWorld).colValue;
-						}
-					}
-				}
+			if (classname.find(CS_XOR("CAggregateSceneObjectDesc")) != std::string::npos && meshDraw->m_pObject != nullptr && meshDraw->m_pObject->data != nullptr)
+			{
+				const int nObjectCount = meshDraw->m_pObject->count;
+				if (nObjectCount <= 0 || nObjectCount > 0x100000)
+					continue;
+				const Color_t colWorld = C_GET(ColorPickerVar_t, Vars.colWorld).colValue;
+				for (int j = 0; j < nObjectCount; ++j)
+					meshDraw->m_pObject->data[j].m_rgba = colWorld;
 			}
 		}
 	}
+	__except (EXCEPTION_EXECUTE_HANDLER)
+	{
+	}
+}
+
+void H::RenderBatchList(void* a1)
+{
+	const auto oOriginal = hkRenderBatchList.GetOriginal();
+	if (a1 != nullptr && C_GET(bool, Vars.bWorldModulation))
+		ModulateBatchList(a1);
 
 	oOriginal(a1);
 }
