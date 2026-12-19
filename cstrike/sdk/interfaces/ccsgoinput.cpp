@@ -13,13 +13,8 @@ CUserCmd* CCSGOInput::GetUserCmd()
 
 	auto controller = CCSPlayerController::GetLocalPlayerController();
 	const unsigned int commandNumber = controller ? GetUserCmdSequence(controller) : 0U;
-	static bool s_bLoggedNull = false;
 	if (!controller)
-	{
-		if (!s_bLoggedNull) { s_bLoggedNull = true; L_PRINT(LOG_INFO) << "GetUserCmd: controller nullptr, this=" << reinterpret_cast<std::uintptr_t>(this) << " seq=" << commandNumber; }
 		return nullptr;
-	}
 	auto* result = GetControllerCmd(controller, commandNumber);
-	if (!result && !s_bLoggedNull) { s_bLoggedNull = true; L_PRINT(LOG_INFO) << "GetUserCmd: GetControllerCmd nullptr, this=" << reinterpret_cast<std::uintptr_t>(this) << " ctrl=" << reinterpret_cast<std::uintptr_t>(controller) << " seq=" << commandNumber << " vtbl=" << *reinterpret_cast<std::uintptr_t*>(this); }
 	return result;
 }

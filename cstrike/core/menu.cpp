@@ -1,4 +1,4 @@
-﻿#include "menu.h"
+#include "menu.h"
 
 // used: config variables
 #include "variables.h"
@@ -535,9 +535,21 @@ void T::Visuals()
 			}
 
 			ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(style.FramePadding.x, 0));
-			ImGui::Checkbox(CS_XOR("Third person"), &C_GET(bool, Vars.bThirdPerson));
-			if (C_GET(bool, Vars.bThirdPerson))
-				ImGui::SliderInt(CS_XOR("Distance"), &C_GET(int, Vars.nThirdPersonDistance), 30.f, 300.f, CS_XOR("%d units"), ImGuiSliderFlags_AlwaysClamp);
+
+			// Third person
+			if (ImGui::TreeNode(CS_XOR("third person")))
+			{
+				ImGui::Checkbox(CS_XOR("Enable"), &C_GET(bool, Vars.bThirdPerson));
+				ImGui::HotKey(CS_XOR("Key"), &C_GET(KeyBind_t, Vars.kThirdPersonKey));
+				ImGui::SliderInt(CS_XOR("Distance"), &C_GET(int, Vars.nThirdPersonDistance), 30, 300, CS_XOR("%d units"));
+				ImGui::Checkbox(CS_XOR("Collision"), &C_GET(bool, Vars.bThirdPersonCollision));
+				if (C_GET(bool, Vars.bThirdPersonCollision))
+					ImGui::SliderFloat(CS_XOR("Hull size"), &C_GET(float, Vars.flThirdPersonHull), 0.f, 20.f, CS_XOR("%.1f"));
+				ImGui::SliderFloat(CS_XOR("Side offset"), &C_GET(float, Vars.flThirdPersonOffsetSide), -50.f, 50.f, CS_XOR("%.1f"));
+				ImGui::SliderFloat(CS_XOR("Up offset"), &C_GET(float, Vars.flThirdPersonOffsetUp), -50.f, 50.f, CS_XOR("%.1f"));
+				ImGui::TreePop();
+			}
+
 			ImGui::Checkbox(CS_XOR("World modulation"), &C_GET(bool, Vars.bWorldModulation));
 			if (C_GET(bool, Vars.bWorldModulation))
 			{
@@ -604,15 +616,21 @@ void T::Miscellaneous()
 
 			ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(style.FramePadding.x, 0));
 
-			ImGui::Checkbox(CS_XOR("half ducking"), &C_GET(bool, Vars.bHalfDuck));
-			ImGui::Checkbox(CS_XOR("slow-walk"), &C_GET(bool, Vars.bSlowWalk));
-			ImGui::Checkbox(CS_XOR("auto bunny-hopping"), &C_GET(bool, Vars.bAutoBHop));
-			ImGui::Checkbox(CS_XOR("auto strafe"), &C_GET(bool, Vars.bAutoStrafe));
-			ImGui::Checkbox(CS_XOR("jump bug"), &C_GET(bool, Vars.bJumpBug));
-			ImGui::Checkbox(CS_XOR("edge jump"), &C_GET(bool, Vars.bEdgeJump));
-			ImGui::Checkbox(CS_XOR("quick stop"), &C_GET(bool, Vars.bQuickStop));
+			// Basic movement
+			if (ImGui::TreeNode(CS_XOR("basic movement")))
+			{
+				ImGui::Checkbox(CS_XOR("half ducking"), &C_GET(bool, Vars.bHalfDuck));
+				ImGui::Checkbox(CS_XOR("slow-walk"), &C_GET(bool, Vars.bSlowWalk));
+				ImGui::Checkbox(CS_XOR("auto bunny-hopping"), &C_GET(bool, Vars.bAutoBHop));
+				ImGui::Checkbox(CS_XOR("auto strafe"), &C_GET(bool, Vars.bAutoStrafe));
+				ImGui::Checkbox(CS_XOR("jump bug"), &C_GET(bool, Vars.bJumpBug));
+				ImGui::Checkbox(CS_XOR("edge jump"), &C_GET(bool, Vars.bEdgeJump));
+				ImGui::Checkbox(CS_XOR("quick stop"), &C_GET(bool, Vars.bQuickStop));
+				ImGui::TreePop();
+			}
 
-			ImGui::PopStyleVar();
+
+		ImGui::PopStyleVar();
 		}
 		ImGui::EndChild();
 	}

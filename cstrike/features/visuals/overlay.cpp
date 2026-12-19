@@ -522,9 +522,6 @@ void OVERLAY::OnFrameStageNotify(CCSPlayerController* pLocalController)
 	// sort entities by distance to draw them from the farthest to the nearest
 	std::ranges::sort(vecSortedEntities.begin(), vecSortedEntities.end(), std::ranges::greater{}, &SortEntityObject_t::flDistance);
 
-	// ponytail: log 1x p/ separar "overlay nao roda" de "matriz/entities erradas"
-	{ static bool s_bLog{}; if (!s_bLog) { s_bLog = true; L_PRINT(LOG_INFO) << "ESP: overlay running, entities=" << vecSortedEntities.size() << " cam=" << SDK::CameraPosition.x << "," << SDK::CameraPosition.y << "," << SDK::CameraPosition.z << " m00=" << SDK::ViewMatrix[0][0]; } }
-
 	for (auto& [pEntity, hEntity, flDistance, nSortType] : vecSortedEntities)
 	{
 		// if the handle is invalid, skip this entity

@@ -15,519 +15,520 @@
 #include "../rage/antiaim.h"
 #include "../prediction/engine.h"
 
-void F::MISC::MOVEMENT::OnMove(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd, CCSPlayerController* pLocalController, C_CSPlayerPawn* pLocalPawn)
+// used: math
+#include "../../utilities/math.h"
+
+// used: config
+#include "../../core/config.h"
+
+namespace F::MISC::MOVEMENT
 {
-	if (!pLocalController->IsPawnAlive())
-		return;
-
-	// check if player is in noclip or on ladder or in water
-	if (const int32_t nMoveType = pLocalPawn->GetMoveType(); nMoveType == MOVETYPE_NOCLIP || nMoveType == MOVETYPE_LADDER || pLocalPawn->GetWaterLevel() >= WL_WAIST)
-		return;
-
-	AutoStrafe(pCmd, pBaseCmd, pLocalPawn);
-	HalfDuck(pCmd, pLocalPawn);
-	JumpBug(pCmd, pLocalPawn);
-	SlowWalk(pCmd, pBaseCmd, pLocalPawn);
-	QuickStop(pCmd, pBaseCmd, pLocalPawn, false);
-}
-
-void F::MISC::MOVEMENT::PostPrediction(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd, CCSPlayerController* pLocalController, C_CSPlayerPawn* pLocalPawn)
-{
-	if (pCmd == nullptr || pBaseCmd == nullptr || pLocalController == nullptr || pLocalPawn == nullptr)
-		return;
-
-	if (!pLocalController->IsPawnAlive())
-		return;
-
-	if (const int32_t nMoveType = pLocalPawn->GetMoveType(); nMoveType == MOVETYPE_NOCLIP || nMoveType == MOVETYPE_LADDER || pLocalPawn->GetWaterLevel() >= WL_WAIST)
-		return;
-
-	BunnyHop(pCmd, pLocalPawn);
-	EdgeJump(pCmd, pLocalPawn);
-}
-
-void F::MISC::MOVEMENT::HalfDuck(CUserCmd* pCmd, C_CSPlayerPawn* pLocalPawn)
-{
-	if (!C_GET(bool, Vars.bHalfDuck))
-		return;
-
-	if (pLocalPawn->GetFlags() & FL_DUCKING)
-		pCmd->nButtons.nValue &= ~IN_DUCK;
-}
-
-void F::MISC::MOVEMENT::BunnyHop(CUserCmd* pCmd, C_CSPlayerPawn* pLocalPawn)
-{
-	if (!C_GET(bool, Vars.bAutoBHop) || CONVAR::sv_autobunnyhopping->value.i1)
-		return;
-
-	// no ar nao publica jump: server ignora e o step suja o cmd (blegacy bhop)
-	if (!(pLocalPawn->GetFlags() & FL_ONGROUND))
-		return;
-
-	// server le botoes do base PB, nao do inline: subtick step em when=0 + 3 masks do CInButtonStatePB (blegacy bhop.cpp)
-	CBaseUserCmdPB* pBaseCmd = pCmd->csgoUserCmd.pBaseCmd;
-	if (pBaseCmd == nullptr)
-		return;
-
-	auto* subtick = pBaseCmd->AddSubtickMove();
-	if (subtick != nullptr)
+	void OnMove(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd, CCSPlayerController* pLocalController, C_CSPlayerPawn* pLocalPawn)
 	{
-		subtick->nButton = IN_JUMP;
-		subtick->bPressed = true;
-		subtick->flWhen = 0.f;
-		subtick->SetBits(ESubtickMoveStepBits::MOVESTEP_BITS_BUTTON);
-		subtick->SetBits(ESubtickMoveStepBits::MOVESTEP_BITS_PRESSED);
-		subtick->SetBits(ESubtickMoveStepBits::MOVESTEP_BITS_WHEN);
+		if (!pLocalController || !pLocalController->IsPawnAlive())
+			return;
+
+		// check if player is in noclip or on ladder or in water
+		if (const int32_t nMoveType = pLocalPawn->GetMoveType(); nMoveType == MOVETYPE_NOCLIP || nMoveType == MOVETYPE_LADDER || pLocalPawn->GetWaterLevel() >= WL_WAIST)
+			return;
+
+		AutoStrafe(pCmd, pBaseCmd, pLocalPawn);
+		HalfDuck(pCmd, pLocalPawn);
+		JumpBug(pCmd, pLocalPawn);
+		SlowWalk(pCmd, pBaseCmd, pLocalPawn);
+		QuickStop(pCmd, pBaseCmd, pLocalPawn, false);
 	}
 
-	if (pBaseCmd->pInButtonState != nullptr)
+	void PostPrediction(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd, CCSPlayerController* pLocalController, C_CSPlayerPawn* pLocalPawn)
 	{
-		pBaseCmd->pInButtonState->nValue |= IN_JUMP;
-		pBaseCmd->pInButtonState->nValueChanged |= IN_JUMP;
-		pBaseCmd->pInButtonState->nValueScroll |= IN_JUMP;
-		// botox c_user_cmd.cpp:61-64 — só marca has-bit do campo non-zero
-		if (pBaseCmd->pInButtonState->nValue != 0)
-			pBaseCmd->pInButtonState->SetBits(EButtonStatePBBits::BUTTON_STATE_PB_BITS_BUTTONSTATE1);
-		if (pBaseCmd->pInButtonState->nValueChanged != 0)
-			pBaseCmd->pInButtonState->SetBits(EButtonStatePBBits::BUTTON_STATE_PB_BITS_BUTTONSTATE2);
-		if (pBaseCmd->pInButtonState->nValueScroll != 0)
-			pBaseCmd->pInButtonState->SetBits(EButtonStatePBBits::BUTTON_STATE_PB_BITS_BUTTONSTATE3);
-		pBaseCmd->SetBits(EBaseCmdBits::BASE_BITS_BUTTONPB);
+		if (pCmd == nullptr || pBaseCmd == nullptr || pLocalController == nullptr || pLocalPawn == nullptr)
+			return;
+
+		if (!pLocalController->IsPawnAlive())
+			return;
+
+		if (const int32_t nMoveType = pLocalPawn->GetMoveType(); nMoveType == MOVETYPE_NOCLIP || nMoveType == MOVETYPE_LADDER || pLocalPawn->GetWaterLevel() >= WL_WAIST)
+			return;
+
+		BunnyHop(pCmd, pLocalPawn);
+		EdgeJump(pCmd, pLocalPawn);
 	}
-}
 
-void F::MISC::MOVEMENT::JumpBug(CUserCmd* pCmd, C_CSPlayerPawn* pLocalPawn)
-{
-	if (!C_GET(bool, Vars.bJumpBug))
-		return;
-
-	bool willHitGround = !(g_PredictionSystem->GetOldFlags() & FL_ONGROUND) && pLocalPawn->GetFlags() & FL_ONGROUND;
-	if (willHitGround)
+	void HalfDuck(CUserCmd* pCmd, C_CSPlayerPawn* pLocalPawn)
 	{
-		pCmd->nButtons.nValue &= ~IN_JUMP;
-		pCmd->nButtons.nValue |= IN_DUCK;
+		if (!C_GET(bool, Vars.bHalfDuck))
+			return;
+
+		if (pLocalPawn->GetFlags() & FL_DUCKING)
+			pCmd->nButtons.nValue &= ~IN_DUCK;
 	}
-}
 
-void F::MISC::MOVEMENT::EdgeJump(CUserCmd* pCmd, C_CSPlayerPawn* pLocalPawn)
-{
-	if (!C_GET(bool, Vars.bEdgeJump))
-		return;
-
-	if (g_PredictionSystem->GetOldFlags() & FL_ONGROUND && !(pLocalPawn->GetFlags() & FL_ONGROUND))
-		pCmd->nButtons.nValue |= IN_JUMP;
-}
-
-void F::MISC::MOVEMENT::AutoStrafe(CUserCmd* pCmd, CBaseUserCmdPB* pUserCmd, C_CSPlayerPawn* pLocalPawn)
-{
-	static uint64_t last_pressed = 0;
-	static uint64_t last_buttons = 0;
-
-	if (!C_GET(bool, Vars.bAutoStrafe) || pLocalPawn->GetFlags() & FL_ONGROUND)
-		return;
-
-	CUserCmd* cmd = pCmd;
-
-	const auto current_buttons = cmd->nButtons.nValue;
-	auto yaw = MATH::NormalizeYaw(pUserCmd->pViewAngles->angValue.y);
-
-	const auto check_button = [&](const uint64_t button)
+	void BunnyHop(CUserCmd* pCmd, C_CSPlayerPawn* pLocalPawn)
 	{
-		if (current_buttons & button && (!(last_buttons & button) || button & IN_MOVELEFT && !(last_pressed & IN_MOVERIGHT) || button & IN_MOVERIGHT && !(last_pressed & IN_MOVELEFT) || button & IN_FORWARD && !(last_pressed & IN_BACK) || button & IN_BACK && !(last_pressed & IN_FORWARD)))
+		if (!C_GET(bool, Vars.bAutoBHop))
+			return;
+
+		if (!(pLocalPawn->GetFlags() & FL_ONGROUND))
+			return;
+
+		CBaseUserCmdPB* pBaseCmd = pCmd->csgoUserCmd.pBaseCmd;
+		if (pBaseCmd == nullptr)
+			return;
+
+		auto* subtick = pBaseCmd->AddSubtickMove();
+		if (subtick != nullptr)
 		{
-			if (true)
+			subtick->nButton = IN_JUMP;
+			subtick->bPressed = true;
+			subtick->flWhen = 0.f;
+			subtick->SetBits(ESubtickMoveStepBits::MOVESTEP_BITS_BUTTON);
+			subtick->SetBits(ESubtickMoveStepBits::MOVESTEP_BITS_PRESSED);
+			subtick->SetBits(ESubtickMoveStepBits::MOVESTEP_BITS_WHEN);
+		}
+
+		if (pBaseCmd->pInButtonState != nullptr)
+		{
+			pBaseCmd->pInButtonState->nValue |= IN_JUMP;
+			pBaseCmd->pInButtonState->nValueChanged |= IN_JUMP;
+			pBaseCmd->pInButtonState->nValueScroll |= IN_JUMP;
+			if (pBaseCmd->pInButtonState->nValue != 0)
+				pBaseCmd->pInButtonState->SetBits(EButtonStatePBBits::BUTTON_STATE_PB_BITS_BUTTONSTATE1);
+			if (pBaseCmd->pInButtonState->nValueChanged != 0)
+				pBaseCmd->pInButtonState->SetBits(EButtonStatePBBits::BUTTON_STATE_PB_BITS_BUTTONSTATE2);
+			if (pBaseCmd->pInButtonState->nValueScroll != 0)
+				pBaseCmd->pInButtonState->SetBits(EButtonStatePBBits::BUTTON_STATE_PB_BITS_BUTTONSTATE3);
+			pBaseCmd->SetBits(EBaseCmdBits::BASE_BITS_BUTTONPB);
+		}
+	}
+
+	void JumpBug(CUserCmd* pCmd, C_CSPlayerPawn* pLocalPawn)
+	{
+		if (!C_GET(bool, Vars.bJumpBug))
+			return;
+
+		bool willHitGround = !(g_PredictionSystem->GetOldFlags() & FL_ONGROUND) && pLocalPawn->GetFlags() & FL_ONGROUND;
+		if (willHitGround)
+		{
+			pCmd->nButtons.nValue &= ~IN_JUMP;
+			pCmd->nButtons.nValue |= IN_DUCK;
+		}
+	}
+
+	void EdgeJump(CUserCmd* pCmd, C_CSPlayerPawn* pLocalPawn)
+	{
+		if (!C_GET(bool, Vars.bEdgeJump))
+			return;
+
+		if (g_PredictionSystem->GetOldFlags() & FL_ONGROUND && !(pLocalPawn->GetFlags() & FL_ONGROUND))
+			pCmd->nButtons.nValue |= IN_JUMP;
+	}
+
+	void AutoStrafe(CUserCmd* pCmd, CBaseUserCmdPB* pUserCmd, C_CSPlayerPawn* pLocalPawn)
+	{
+		static uint64_t last_pressed = 0;
+		static uint64_t last_buttons = 0;
+
+		if (!C_GET(bool, Vars.bAutoStrafe) || pLocalPawn->GetFlags() & FL_ONGROUND)
+			return;
+
+		CUserCmd* cmd = pCmd;
+
+		const auto current_buttons = cmd->nButtons.nValue;
+		auto yaw = MATH::NormalizeYaw(pUserCmd->pViewAngles->angValue.y);
+
+		const auto check_button = [&](const uint64_t button)
+		{
+			if (current_buttons & button && (!(last_buttons & button) || button & IN_MOVELEFT && !(last_pressed & IN_MOVERIGHT) || button & IN_MOVERIGHT && !(last_pressed & IN_MOVELEFT) || button & IN_FORWARD && !(last_pressed & IN_BACK) || button & IN_BACK && !(last_pressed & IN_FORWARD)))
 			{
-				if (button & IN_MOVELEFT)
-					last_pressed &= ~IN_MOVERIGHT;
-				else if (button & IN_MOVERIGHT)
-					last_pressed &= ~IN_MOVELEFT;
-				else if (button & IN_FORWARD)
-					last_pressed &= ~IN_BACK;
-				else if (button & IN_BACK)
-					last_pressed &= ~IN_FORWARD;
+				if (true)
+				{
+					if (button & IN_MOVELEFT)
+						last_pressed &= ~IN_MOVERIGHT;
+					else if (button & IN_MOVERIGHT)
+						last_pressed &= ~IN_MOVELEFT;
+					else if (button & IN_FORWARD)
+						last_pressed &= ~IN_BACK;
+					else if (button & IN_BACK)
+						last_pressed &= ~IN_FORWARD;
+				}
+
+				last_pressed |= button;
 			}
+			else if (!(current_buttons & button))
+				last_pressed &= ~button;
+		};
 
-			last_pressed |= button;
-		}
-		else if (!(current_buttons & button))
-			last_pressed &= ~button;
-	};
+		check_button(IN_MOVELEFT);
+		check_button(IN_MOVERIGHT);
+		check_button(IN_FORWARD);
+		check_button(IN_BACK);
 
-	check_button(IN_MOVELEFT);
-	check_button(IN_MOVERIGHT);
-	check_button(IN_FORWARD);
-	check_button(IN_BACK);
+		last_buttons = current_buttons;
 
-	last_buttons = current_buttons;
+		const auto velocity = pLocalPawn->GetAbsVelocity();
 
-	const auto velocity = pLocalPawn->GetAbsVelocity();
-
-	if (true)
-	{
-		auto offset = 0.f;
-		if (current_buttons & IN_MOVELEFT)
-			offset += 90.f;
-		if (current_buttons & IN_MOVERIGHT)
-			offset -= 90.f;
-		if (current_buttons & IN_FORWARD)
-			offset *= 0.5f;
-		else if (current_buttons & IN_BACK)
-			offset = -offset * 0.5f + 180.f;
-
-		yaw += offset;
-
-		pUserCmd->flForwardMove = 0.f;
-		pUserCmd->flSideMove = 0.f;
-	}
-
-	if (pUserCmd->flSideMove != 0.0f || pUserCmd->flForwardMove != 0.0f)
-		return;
-
-	auto velocity_angle = M_RAD2DEG(std::atan2f(velocity.y, velocity.x));
-	if (velocity_angle < 0.0f)
-		velocity_angle += 360.0f;
-
-	if (velocity_angle < 0.0f)
-		velocity_angle += 360.0f;
-
-	velocity_angle -= floorf(velocity_angle / 360.0f + 0.5f) * 360.0f;
-
-	const auto speed = velocity.Length2D();
-	const auto ideal = MATH::Clamp(M_RAD2DEG(std::atan2(15.f, speed)), 0.f, 45.f);
-
-	const auto correct = (100.f - 90.f) * 0.02f * (ideal + ideal);
-
-	pUserCmd->flForwardMove = 0.f;
-	const auto velocity_delta = MATH::NormalizeYaw(yaw - velocity_angle);
-
-	auto rotate_movement = [](CUserCmd* cmd, float target_yaw)
-	{
-		CBaseUserCmdPB* pBaseCmd = cmd->csgoUserCmd.pBaseCmd;
-		const float rot = M_DEG2RAD(pBaseCmd->pViewAngles->angValue.y - target_yaw);
-
-		const float new_forward = std::cos(rot) * pBaseCmd->flForwardMove - std::sin(rot) * pBaseCmd->flSideMove;
-		const float new_side = std::sin(rot) * pBaseCmd->flForwardMove + std::cos(rot) * pBaseCmd->flSideMove;
-
-		cmd->nButtons.nValue &= ~(IN_BACK | IN_FORWARD | IN_MOVELEFT | IN_MOVERIGHT);
-		cmd->nButtons.nValueChanged &= ~(IN_BACK | IN_FORWARD | IN_MOVELEFT | IN_MOVERIGHT);
-
-		pBaseCmd->flForwardMove = MATH::Clamp(new_forward, -1.f, 1.f);
-		pBaseCmd->flSideMove = MATH::Clamp(new_side * -1.f, -1.f, 1.f);
-
-		if (pBaseCmd->flForwardMove > 0.f)
-			cmd->nButtons.nValue |= IN_FORWARD;
-		else if (pBaseCmd->flForwardMove < 0.f)
-			cmd->nButtons.nValue |= IN_BACK;
-
-		if (pBaseCmd->flSideMove > 0.f)
-			cmd->nButtons.nValue |= IN_MOVELEFT;
-		else if (pBaseCmd->flSideMove < 0.f)
-			cmd->nButtons.nValue |= IN_MOVERIGHT;
-	};
-
-	if (fabsf(velocity_delta) > 170.f && speed > 80.f || velocity_delta > correct && speed > 80.f)
-	{
-		yaw = correct + velocity_angle;
-		pUserCmd->flSideMove = -1.f;
-		rotate_movement(cmd, MATH::NormalizeYaw(yaw));
-		return;
-	}
-
-	const bool side_switch = pUserCmd->nLegacyCommandNumber % 2 == 0;
-
-	if (-correct <= velocity_delta || speed <= 80.f)
-	{
-		if (side_switch)
+		if (true)
 		{
-			yaw = yaw - ideal;
-			pUserCmd->flSideMove = -1.f;
-		}
-		else
-		{
-			yaw = ideal + yaw;
-			pUserCmd->flSideMove = 1.f;
-		}
-		rotate_movement(cmd, MATH::NormalizeYaw(yaw));
-	}
-	else
-	{
-		yaw = velocity_angle - correct;
-		pUserCmd->flSideMove = 1.f;
+			auto offset = 0.f;
+			if (current_buttons & IN_MOVELEFT)
+				offset += 90.f;
+			if (current_buttons & IN_MOVERIGHT)
+				offset -= 90.f;
+			if (current_buttons & IN_FORWARD)
+				offset *= 0.5f;
+			else if (current_buttons & IN_BACK)
+				offset = -offset * 0.5f + 180.f;
 
-		rotate_movement(cmd, MATH::NormalizeYaw(yaw));
-	}
-}
+			yaw += offset;
 
-void F::MISC::MOVEMENT::LimitSpeed(CBaseUserCmdPB* pUserCmd, C_CSPlayerPawn* pLocalPawn, const float speed)
-{
-	if (!(pLocalPawn->GetFlags() & FL_ONGROUND))
-		return;
-
-	if (CONVAR::sv_quantize_movement_input->value.i1)
-	{
-		float current_speed = pLocalPawn->GetAbsVelocity().Length2D();
-
-		if (current_speed > speed)
-		{
 			pUserCmd->flForwardMove = 0.f;
 			pUserCmd->flSideMove = 0.f;
-			pUserCmd->nCachedBits &= ~(EBaseCmdBits::BASE_BITS_FORWARDMOVE | EBaseCmdBits::BASE_BITS_LEFTMOVE);
 		}
-	}
-	else
-	{
-		const auto sidemove{ pUserCmd->flSideMove };
-		const auto forwardmove{ pUserCmd->flForwardMove };
 
-		const auto move_speed{ static_cast<float>(
-		std::sqrt(std::pow(sidemove, 2) + std::pow(forwardmove, 2))) };
-		if (move_speed > speed)
+		if (pUserCmd->flSideMove != 0.0f || pUserCmd->flForwardMove != 0.0f)
+			return;
+
+		auto velocity_angle = M_RAD2DEG(std::atan2f(velocity.y, velocity.x));
+		if (velocity_angle < 0.0f)
+			velocity_angle += 360.0f;
+
+		if (velocity_angle < 0.0f)
+			velocity_angle += 360.0f;
+
+		velocity_angle -= floorf(velocity_angle / 360.0f + 0.5f) * 360.0f;
+
+		const auto speed = velocity.Length2D();
+		const auto ideal = MATH::Clamp(M_RAD2DEG(std::atan2(15.f, speed)), 0.f, 45.f);
+
+		const auto correct = (100.f - 90.f) * 0.02f * (ideal + ideal);
+
+		pUserCmd->flForwardMove = 0.f;
+		const auto velocity_delta = MATH::NormalizeYaw(yaw - velocity_angle);
+
+		auto rotate_movement = [](CUserCmd* cmd, float target_yaw)
 		{
-			const auto invalid_speed{ speed + 1.0f < pLocalPawn->GetVecVelocity().Length2D() };
+			CBaseUserCmdPB* pBaseCmd = cmd->csgoUserCmd.pBaseCmd;
+			const float rot = M_DEG2RAD(pBaseCmd->pViewAngles->angValue.y - target_yaw);
 
-			pUserCmd->flSideMove = invalid_speed ? 0.0f : (sidemove / move_speed) * speed;
-			pUserCmd->flForwardMove = invalid_speed ? 0.0f : (forwardmove / move_speed) * speed;
-			pUserCmd->nCachedBits |= (EBaseCmdBits::BASE_BITS_FORWARDMOVE | EBaseCmdBits::BASE_BITS_LEFTMOVE);
-		}
-	}
-}
+			const float new_forward = std::cos(rot) * pBaseCmd->flForwardMove - std::sin(rot) * pBaseCmd->flSideMove;
+			const float new_side = std::sin(rot) * pBaseCmd->flForwardMove + std::cos(rot) * pBaseCmd->flSideMove;
 
-void F::MISC::MOVEMENT::QuickStop(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd, C_CSPlayerPawn* pLocal, bool shouldForceStop)
-{
-	if (!pBaseCmd->pInButtonState)
-		return;
+			cmd->nButtons.nValue &= ~(IN_BACK | IN_FORWARD | IN_MOVELEFT | IN_MOVERIGHT);
+			cmd->nButtons.nValueChanged &= ~(IN_BACK | IN_FORWARD | IN_MOVELEFT | IN_MOVERIGHT);
 
-	if (!(pLocal->GetFlags() & FL_ONGROUND))
-		return;
+			pBaseCmd->flForwardMove = MATH::Clamp(new_forward, -1.f, 1.f);
+			pBaseCmd->flSideMove = MATH::Clamp(new_side * -1.f, -1.f, 1.f);
 
-	if (!shouldForceStop && !C_GET(bool, Vars.bQuickStop))
-		return;
+			if (pBaseCmd->flForwardMove > 0.f)
+				cmd->nButtons.nValue |= IN_FORWARD;
+			else if (pBaseCmd->flForwardMove < 0.f)
+				cmd->nButtons.nValue |= IN_BACK;
 
-	bool pressing_move_keys = (pCmd->nButtons.nValue & IN_FORWARD || pCmd->nButtons.nValue & IN_MOVELEFT ||
-	pCmd->nButtons.nValue & IN_BACK || pCmd->nButtons.nValue & IN_MOVERIGHT);
+			if (pBaseCmd->flSideMove > 0.f)
+				cmd->nButtons.nValue |= IN_MOVELEFT;
+			else if (pBaseCmd->flSideMove < 0.f)
+				cmd->nButtons.nValue |= IN_MOVERIGHT;
+		};
 
-	Vector_t localVelocity = pLocal->GetVecVelocity();
-	localVelocity.z = 0.f;
-	float speed = localVelocity.Length2D();
-
-	if ((pressing_move_keys && !shouldForceStop) || speed < 1.f)
-		return;
-
-	CPlayer_MovementServices* movesys = pLocal->GetMovementServices();
-	if (!movesys)
-		return;
-
-	C_CSWeaponBaseGun* Weapon = pLocal->GetCurrentWeapon();
-	if (!Weapon)
-		return;
-
-	CCSWeaponBaseVData* WpnData = Weapon->GetWeaponVData();
-	if (!WpnData)
-		return;
-
-	static const auto accelerate = CONVAR::sv_accelerate->value.fl;
-	static const auto max_speed = CONVAR::sv_maxspeed->value.fl;
-
-	const auto surface_friction = movesys->GetSurfaceFriction();
-	const auto max_accelspeed = accelerate * max_speed * surface_friction * I::GlobalVars->flFrameTime3;
-
-	auto get_maximum_accelerate_speed = [&]
-	{
-		const auto speed_ratio{ speed / (accelerate * I::GlobalVars->flFrameTime3) };
-		return speed - max_accelspeed <= -1.f ? max_accelspeed / speed_ratio : max_accelspeed;
-	};
-
-	QAngle_t velocity_angle{};
-	MATH::VectorAngles(localVelocity * -1.0f, velocity_angle, nullptr);
-	velocity_angle.y = I::Input->vecViewAngle.y - velocity_angle.y;
-
-	Vector_t forward{};
-	MATH::AngleVectors(velocity_angle, &forward, nullptr, nullptr);
-
-	const auto total_speed{ get_maximum_accelerate_speed() };
-	const auto max_weapon_speed = pLocal->IsScoped() ? WpnData->GetMaxSpeed()[1] : WpnData->GetMaxSpeed()[0];
-	pBaseCmd->flForwardMove = (forward.x * total_speed) / max_weapon_speed;
-	pBaseCmd->flSideMove = (forward.y * -total_speed) / max_weapon_speed;
-	pBaseCmd->SetBits(EBaseCmdBits::BASE_BITS_FORWARDMOVE);
-	pBaseCmd->SetBits(EBaseCmdBits::BASE_BITS_LEFTMOVE);
-}
-
-void F::MISC::MOVEMENT::SlowWalk(CUserCmd* pCmd, CBaseUserCmdPB* pUserCmd, C_CSPlayerPawn* pLocalPawn)
-{
-	if (!C_GET(bool, Vars.bSlowWalk))
-		return;
-
-	if (!(pCmd->nButtons.nValue & IN_SPEED))
-		return;
-
-	pCmd->nButtons.nValue &= ~IN_SPEED;
-	pCmd->nButtons.nValueChanged &= ~IN_SPEED;
-	pCmd->nButtons.nValueScroll &= ~IN_SPEED;
-	pUserCmd->RemoveButtonEvent(IN_SPEED);
-
-	if (!(pLocalPawn->GetFlags() & FL_ONGROUND))
-		return;
-
-	auto weapon = pLocalPawn->GetCurrentWeapon();
-	if (weapon == nullptr)
-		return;
-
-	CCSWeaponBaseVData* vData = weapon->GetWeaponVData();
-	if (vData == nullptr)
-		return;
-
-	float maxSpeed = 0.33000001f * (weapon->GetZoomLevel() > 0 ? vData->GetMaxSpeed()[1] : vData->GetMaxSpeed()[0]);
-	if (CONVAR::sv_quantize_movement_input->value.i1)
-		LimitSpeed(pUserCmd, pLocalPawn, maxSpeed);
-	else
-	{
-		const float speed{ pLocalPawn->GetVecVelocity().Length2D() };
-
-		if (speed <= maxSpeed)
+		if (fabsf(velocity_delta) > 170.f && speed > 80.f || velocity_delta > correct && speed > 80.f)
 		{
-			LimitSpeed(pUserCmd, pLocalPawn, maxSpeed);
+			yaw = correct + velocity_angle;
+			pUserCmd->flSideMove = -1.f;
+			rotate_movement(cmd, MATH::NormalizeYaw(yaw));
 			return;
 		}
 
-		QuickStop(pCmd, pUserCmd, pLocalPawn, true);
-	}
-}
+		const bool side_switch = pUserCmd->nLegacyCommandNumber % 2 == 0;
 
-void F::MISC::MOVEMENT::AdjustAnglesForQuantizedMovement(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd, C_CSPlayerPawn* pLocalPawn, bool bUseRoll)
-{
-	if (pCmd == nullptr || pBaseCmd == nullptr || pBaseCmd->pViewAngles == nullptr)
-		return;
-
-	if (!pBaseCmd->flForwardMove && !pBaseCmd->flSideMove)
-		return;
-
-	if (pCmd->nButtons.nValue & IN_ATTACK)
-		return;
-
-	if (const int32_t nMoveType = pLocalPawn->GetMoveType(); nMoveType == MOVETYPE_NOCLIP || nMoveType == MOVETYPE_LADDER || pLocalPawn->GetWaterLevel() >= WL_WAIST)
-		return;
-
-	if (SDK::LocalController->IsThrowingGrenade())
-		return;
-
-	QAngle_t targetAngle = I::Input->vecViewAngle;
-	float fwdMove = pBaseCmd->flForwardMove;
-	float sideMove = pBaseCmd->flSideMove;
-
-	Vector_t fwd, right;
-	MATH::AngleVectors(targetAngle, &fwd, &right);
-	Vector_t pos = pLocalPawn->GetSceneOrigin();
-
-	Vector_t dir = fwd * fwdMove + (-right) * sideMove;
-	Vector_t newPos = pos + dir;
-
-	QAngle_t adjustedAngles = MATH::CalculateAngles(pos, newPos);
-
-	QAngle_t* viewAngles = &pBaseCmd->pViewAngles->angValue;
-	float roll = -MATH::NormalizeYaw(adjustedAngles.y + (viewAngles->y - targetAngle.y) + 90.f);
-	viewAngles->x = 89.f;
-	viewAngles->z = roll + viewAngles->y;
-	pBaseCmd->flForwardMove = 0.f;
-	pBaseCmd->flSideMove = -1.f;
-}
-
-void F::MISC::MOVEMENT::ValidateUserCommand(CUserCmd* pCmd, CBaseUserCmdPB* pUserCmd, CCSGOInputHistoryEntryPB* pInputEntry, QAngle_t angCorrectionView)
-{
-	if (pUserCmd == nullptr || pInputEntry == nullptr || pInputEntry->pViewAngles == nullptr)
-		return;
-
-	// clamp angle to avoid untrusted angle
-	if (C_GET(bool, Vars.bAntiUntrusted))
-	{
-		pInputEntry->SetBits(EInputHistoryBits::INPUT_HISTORY_BITS_VIEWANGLES);
-		if (pInputEntry->pViewAngles->angValue.IsValid())
+		if (-correct <= velocity_delta || speed <= 80.f)
 		{
-			pInputEntry->pViewAngles->angValue.Clamp();
-			pInputEntry->pViewAngles->angValue.z = 0.f;
+			if (side_switch)
+			{
+				yaw = yaw - ideal;
+				pUserCmd->flSideMove = -1.f;
+			}
+			else
+			{
+				yaw = ideal + yaw;
+				pUserCmd->flSideMove = 1.f;
+			}
+			rotate_movement(cmd, MATH::NormalizeYaw(yaw));
 		}
 		else
 		{
-			pInputEntry->pViewAngles->angValue = {};
-			L_PRINT(LOG_WARNING) << CS_XOR("view angles have a NaN component, the value is reset");
+			yaw = velocity_angle - correct;
+			pUserCmd->flSideMove = 1.f;
+
+			rotate_movement(cmd, MATH::NormalizeYaw(yaw));
 		}
 	}
 
-	MovementCorrection(pUserCmd, pInputEntry, angCorrectionView);
-
-	// correct movement buttons while player move have different to buttons values
-	// clear all of the move buttons states
-	pCmd->nButtons.nValue &= ~(IN_FORWARD | IN_BACK | IN_MOVELEFT | IN_MOVERIGHT);
-
-	// re-store buttons by active forward/side moves
-	if (pUserCmd->flForwardMove > 0.0f)
-		pCmd->nButtons.nValue |= IN_FORWARD;
-	else if (pUserCmd->flForwardMove < 0.0f)
-		pCmd->nButtons.nValue |= IN_BACK;
-
-	// protobuf leftmove: + is IN_MOVELEFT (botox create_move.cpp:41-52)
-	if (pUserCmd->flSideMove > 0.0f)
-		pCmd->nButtons.nValue |= IN_MOVELEFT;
-	else if (pUserCmd->flSideMove < 0.0f)
-		pCmd->nButtons.nValue |= IN_MOVERIGHT;
-
-	if (!pInputEntry->pViewAngles->angValue.IsZero() && CONVAR::m_pitch && CONVAR::m_yaw)
+	void LimitSpeed(CBaseUserCmdPB* pUserCmd, C_CSPlayerPawn* pLocalPawn, const float speed)
 	{
-		const float flDeltaX = std::remainderf(pInputEntry->pViewAngles->angValue.x - angCorrectionView.x, 360.f);
-		const float flDeltaY = std::remainderf(pInputEntry->pViewAngles->angValue.y - angCorrectionView.y, 360.f);
+		if (!(pLocalPawn->GetFlags() & FL_ONGROUND))
+			return;
 
-		float flPitch = CONVAR::m_pitch->value.fl;
-		float flYaw = CONVAR::m_yaw->value.fl;
+		if (CONVAR::sv_quantize_movement_input->value.i1)
+		{
+			float current_speed = pLocalPawn->GetAbsVelocity().Length2D();
 
-		float flSensitivity = CONVAR::sensitivity->value.fl;
-		if (flSensitivity == 0.0f)
-			flSensitivity = 1.0f;
+			if (current_speed > speed)
+			{
+				pUserCmd->flForwardMove = 0.f;
+				pUserCmd->flSideMove = 0.f;
+				pUserCmd->nCachedBits &= ~(EBaseCmdBits::BASE_BITS_FORWARDMOVE | EBaseCmdBits::BASE_BITS_LEFTMOVE);
+			}
+		}
+		else
+		{
+			const auto sidemove{ pUserCmd->flSideMove };
+			const auto forwardmove{ pUserCmd->flForwardMove };
 
-		pUserCmd->SetBits(EBaseCmdBits::BASE_BITS_MOUSEDX);
-		pUserCmd->nMousedX = static_cast<short>(flDeltaX / (flSensitivity * flPitch));
+			const auto move_speed{ static_cast<float>(
+			std::sqrt(std::pow(sidemove, 2) + std::pow(forwardmove, 2))) };
+			if (move_speed > speed)
+			{
+				const auto invalid_speed{ speed + 1.0f < pLocalPawn->GetVecVelocity().Length2D() };
 
-		pUserCmd->SetBits(EBaseCmdBits::BASE_BITS_MOUSEDY);
-		pUserCmd->nMousedY = static_cast<short>(-flDeltaY / (flSensitivity * flYaw));
+				pUserCmd->flSideMove = invalid_speed ? 0.0f : (sidemove / move_speed) * speed;
+				pUserCmd->flForwardMove = invalid_speed ? 0.0f : (forwardmove / move_speed) * speed;
+				pUserCmd->nCachedBits |= (EBaseCmdBits::BASE_BITS_FORWARDMOVE | EBaseCmdBits::BASE_BITS_LEFTMOVE);
+			}
+		}
 	}
-}
 
-void F::MISC::MOVEMENT::MovementCorrection(CBaseUserCmdPB* pUserCmd, CCSGOInputHistoryEntryPB* pInputEntry, const QAngle_t& angDesiredViewPoint)
-{
-	if (pUserCmd == nullptr || pInputEntry == nullptr || pInputEntry->pViewAngles == nullptr)
-		return;
+	void QuickStop(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd, C_CSPlayerPawn* pLocal, bool shouldForceStop)
+	{
+		if (!pBaseCmd->pInButtonState)
+			return;
 
-	Vector_t vecForward = {}, vecRight = {}, vecUp = {};
-	angDesiredViewPoint.ToDirections(&vecForward, &vecRight, &vecUp);
+		if (!(pLocal->GetFlags() & FL_ONGROUND))
+			return;
 
-	// we don't attempt on forward/right roll, and on up pitch/yaw
-	vecForward.z = vecRight.z = vecUp.x = vecUp.y = 0.0f;
+		if (!shouldForceStop && !C_GET(bool, Vars.bQuickStop))
+			return;
 
-	vecForward.NormalizeInPlace();
-	vecRight.NormalizeInPlace();
-	vecUp.NormalizeInPlace();
+		bool pressing_move_keys = (pCmd->nButtons.nValue & IN_FORWARD || pCmd->nButtons.nValue & IN_MOVELEFT ||
+		pCmd->nButtons.nValue & IN_BACK || pCmd->nButtons.nValue & IN_MOVERIGHT);
 
-	Vector_t vecOldForward = {}, vecOldRight = {}, vecOldUp = {};
-	pInputEntry->pViewAngles->angValue.ToDirections(&vecOldForward, &vecOldRight, &vecOldUp);
+		Vector_t localVelocity = pLocal->GetVecVelocity();
+		localVelocity.z = 0.f;
+		float speed = localVelocity.Length2D();
 
-	// we don't attempt on forward/right roll, and on up pitch/yaw
-	vecOldForward.z = vecOldRight.z = vecOldUp.x = vecOldUp.y = 0.0f;
+		if ((pressing_move_keys && !shouldForceStop) || speed < 1.f)
+			return;
 
-	vecOldForward.NormalizeInPlace();
-	vecOldRight.NormalizeInPlace();
-	vecOldUp.NormalizeInPlace();
+		CPlayer_MovementServices* movesys = pLocal->GetMovementServices();
+		if (!movesys)
+			return;
 
-	const float flPitchForward = vecForward.x * pUserCmd->flForwardMove;
-	const float flYawForward = vecForward.y * pUserCmd->flForwardMove;
-	const float flPitchSide = vecRight.x * pUserCmd->flSideMove;
-	const float flYawSide = vecRight.y * pUserCmd->flSideMove;
-	const float flRollUp = vecUp.z * pUserCmd->flUpMove;
+		C_CSWeaponBaseGun* Weapon = pLocal->GetCurrentWeapon();
+		if (!Weapon)
+			return;
 
-	// solve corrected movement speed
-	pUserCmd->SetBits(EBaseCmdBits::BASE_BITS_FORWARDMOVE);
-	pUserCmd->flForwardMove = vecOldForward.x * flPitchSide + vecOldForward.y * flYawSide + vecOldForward.x * flPitchForward + vecOldForward.y * flYawForward + vecOldForward.z * flRollUp;
+		CCSWeaponBaseVData* WpnData = Weapon->GetWeaponVData();
+		if (!WpnData)
+			return;
 
-	pUserCmd->SetBits(EBaseCmdBits::BASE_BITS_LEFTMOVE);
-	pUserCmd->flSideMove = vecOldRight.x * flPitchSide + vecOldRight.y * flYawSide + vecOldRight.x * flPitchForward + vecOldRight.y * flYawForward + vecOldRight.z * flRollUp;
+		static const auto accelerate = CONVAR::sv_accelerate->value.fl;
+		static const auto max_speed = CONVAR::sv_maxspeed->value.fl;
 
-	pUserCmd->SetBits(EBaseCmdBits::BASE_BITS_UPMOVE);
-	pUserCmd->flUpMove = vecOldUp.x * flYawSide + vecOldUp.y * flPitchSide + vecOldUp.x * flYawForward + vecOldUp.y * flPitchForward + vecOldUp.z * flRollUp;
+		const auto surface_friction = movesys->GetSurfaceFriction();
+		const auto max_accelspeed = accelerate * max_speed * surface_friction * I::GlobalVars->flFrameTime3;
+
+		auto get_maximum_accelerate_speed = [&]
+		{
+			const auto speed_ratio{ speed / (accelerate * I::GlobalVars->flFrameTime3) };
+			return speed - max_accelspeed <= -1.f ? max_accelspeed / speed_ratio : max_accelspeed;
+		};
+
+		QAngle_t velocity_angle{};
+		MATH::VectorAngles(localVelocity * -1.0f, velocity_angle, nullptr);
+		velocity_angle.y = I::Input->vecViewAngle.y - velocity_angle.y;
+
+		Vector_t forward{};
+		MATH::AngleVectors(velocity_angle, &forward, nullptr, nullptr);
+
+		const auto total_speed{ get_maximum_accelerate_speed() };
+		const auto max_weapon_speed = pLocal->IsScoped() ? WpnData->GetMaxSpeed()[1] : WpnData->GetMaxSpeed()[0];
+		pBaseCmd->flForwardMove = (forward.x * total_speed) / max_weapon_speed;
+		pBaseCmd->flSideMove = (forward.y * -total_speed) / max_weapon_speed;
+		pBaseCmd->SetBits(EBaseCmdBits::BASE_BITS_FORWARDMOVE);
+		pBaseCmd->SetBits(EBaseCmdBits::BASE_BITS_LEFTMOVE);
+	}
+
+	void SlowWalk(CUserCmd* pCmd, CBaseUserCmdPB* pUserCmd, C_CSPlayerPawn* pLocalPawn)
+	{
+		if (!C_GET(bool, Vars.bSlowWalk))
+			return;
+
+		if (!(pCmd->nButtons.nValue & IN_SPEED))
+			return;
+
+		pCmd->nButtons.nValue &= ~IN_SPEED;
+		pCmd->nButtons.nValueChanged &= ~IN_SPEED;
+		pCmd->nButtons.nValueScroll &= ~IN_SPEED;
+		pUserCmd->RemoveButtonEvent(IN_SPEED);
+
+		if (!(pLocalPawn->GetFlags() & FL_ONGROUND))
+			return;
+
+		auto weapon = pLocalPawn->GetCurrentWeapon();
+		if (weapon == nullptr)
+			return;
+
+		CCSWeaponBaseVData* vData = weapon->GetWeaponVData();
+		if (vData == nullptr)
+			return;
+
+		float maxSpeed = 0.33000001f * (weapon->GetZoomLevel() > 0 ? vData->GetMaxSpeed()[1] : vData->GetMaxSpeed()[0]);
+		if (CONVAR::sv_quantize_movement_input->value.i1)
+			LimitSpeed(pUserCmd, pLocalPawn, maxSpeed);
+		else
+		{
+			const float speed{ pLocalPawn->GetVecVelocity().Length2D() };
+
+			if (speed <= maxSpeed)
+			{
+				LimitSpeed(pUserCmd, pLocalPawn, maxSpeed);
+				return;
+			}
+
+			QuickStop(pCmd, pUserCmd, pLocalPawn, true);
+		}
+	}
+
+	void AdjustAnglesForQuantizedMovement(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd, C_CSPlayerPawn* pLocalPawn, bool bUseRoll)
+	{
+		if (pCmd == nullptr || pBaseCmd == nullptr || pBaseCmd->pViewAngles == nullptr)
+			return;
+
+		if (!pBaseCmd->flForwardMove && !pBaseCmd->flSideMove)
+			return;
+
+		if (pCmd->nButtons.nValue & IN_ATTACK)
+			return;
+
+		if (pLocalPawn == nullptr || SDK::LocalController == nullptr || I::Input == nullptr)
+			return;
+
+		if (const int32_t nMoveType = pLocalPawn->GetMoveType(); nMoveType == MOVETYPE_NOCLIP || nMoveType == MOVETYPE_LADDER || pLocalPawn->GetWaterLevel() >= WL_WAIST)
+			return;
+
+		if (SDK::LocalController->IsThrowingGrenade())
+			return;
+
+		QAngle_t targetAngle = I::Input->vecViewAngle;
+		float fwdMove = pBaseCmd->flForwardMove;
+		float sideMove = pBaseCmd->flSideMove;
+
+		Vector_t fwd, right;
+		MATH::AngleVectors(targetAngle, &fwd, &right);
+		Vector_t pos = pLocalPawn->GetSceneOrigin();
+
+		Vector_t dir = fwd * fwdMove + (-right) * sideMove;
+		Vector_t newPos = pos + dir;
+
+		QAngle_t adjustedAngles = MATH::CalculateAngles(pos, newPos);
+
+		QAngle_t* viewAngles = &pBaseCmd->pViewAngles->angValue;
+		float roll = -MATH::NormalizeYaw(adjustedAngles.y + (viewAngles->y - targetAngle.y) + 90.f);
+		viewAngles->x = 89.f;
+		viewAngles->z = roll + viewAngles->y;
+		pBaseCmd->flForwardMove = 0.f;
+		pBaseCmd->flSideMove = -1.f;
+	}
+
+	void ValidateUserCommand(CUserCmd* pCmd, CBaseUserCmdPB* pUserCmd, CCSGOInputHistoryEntryPB* pInputEntry, QAngle_t angCorrectionView)
+	{
+		if (pUserCmd == nullptr || pInputEntry == nullptr || pInputEntry->pViewAngles == nullptr)
+			return;
+
+		if (C_GET(bool, Vars.bAntiUntrusted))
+		{
+			pInputEntry->SetBits(EInputHistoryBits::INPUT_HISTORY_BITS_VIEWANGLES);
+			if (pInputEntry->pViewAngles->angValue.IsValid())
+			{
+				pInputEntry->pViewAngles->angValue.Clamp();
+				pInputEntry->pViewAngles->angValue.z = 0.f;
+			}
+			else
+			{
+				pInputEntry->pViewAngles->angValue = {};
+				L_PRINT(LOG_WARNING) << CS_XOR("view angles have a NaN component, the value is reset");
+			}
+		}
+
+		MovementCorrection(pUserCmd, pInputEntry, angCorrectionView);
+
+		pCmd->nButtons.nValue &= ~(IN_FORWARD | IN_BACK | IN_MOVELEFT | IN_MOVERIGHT);
+
+		if (pUserCmd->flForwardMove > 0.0f)
+			pCmd->nButtons.nValue |= IN_FORWARD;
+		else if (pUserCmd->flForwardMove < 0.0f)
+			pCmd->nButtons.nValue |= IN_BACK;
+
+		if (pUserCmd->flSideMove > 0.0f)
+			pCmd->nButtons.nValue |= IN_MOVELEFT;
+		else if (pUserCmd->flSideMove < 0.0f)
+			pCmd->nButtons.nValue |= IN_MOVERIGHT;
+
+		if (!pInputEntry->pViewAngles->angValue.IsZero() && CONVAR::m_pitch && CONVAR::m_yaw)
+		{
+			const float flDeltaX = std::remainderf(pInputEntry->pViewAngles->angValue.x - angCorrectionView.x, 360.f);
+			const float flDeltaY = std::remainderf(pInputEntry->pViewAngles->angValue.y - angCorrectionView.y, 360.f);
+
+			float flPitch = CONVAR::m_pitch->value.fl;
+			float flYaw = CONVAR::m_yaw->value.fl;
+
+			float flSensitivity = CONVAR::sensitivity->value.fl;
+			if (flSensitivity == 0.0f)
+				flSensitivity = 1.0f;
+
+			pUserCmd->SetBits(EBaseCmdBits::BASE_BITS_MOUSEDX);
+			pUserCmd->nMousedX = static_cast<short>(flDeltaX / (flSensitivity * flPitch));
+
+			pUserCmd->SetBits(EBaseCmdBits::BASE_BITS_MOUSEDY);
+			pUserCmd->nMousedY = static_cast<short>(-flDeltaY / (flSensitivity * flYaw));
+		}
+	}
+
+	void MovementCorrection(CBaseUserCmdPB* pUserCmd, CCSGOInputHistoryEntryPB* pInputEntry, const QAngle_t& angDesiredViewPoint)
+	{
+		if (pUserCmd == nullptr || pInputEntry == nullptr || pInputEntry->pViewAngles == nullptr)
+			return;
+
+		Vector_t vecForward = {}, vecRight = {}, vecUp = {};
+		angDesiredViewPoint.ToDirections(&vecForward, &vecRight, &vecUp);
+
+		vecForward.z = vecRight.z = vecUp.x = vecUp.y = 0.0f;
+
+		vecForward.NormalizeInPlace();
+		vecRight.NormalizeInPlace();
+		vecUp.NormalizeInPlace();
+
+		Vector_t vecOldForward = {}, vecOldRight = {}, vecOldUp = {};
+		pInputEntry->pViewAngles->angValue.ToDirections(&vecOldForward, &vecOldRight, &vecOldUp);
+
+		vecOldForward.z = vecOldRight.z = vecOldUp.x = vecOldUp.y = 0.0f;
+
+		vecOldForward.NormalizeInPlace();
+		vecOldRight.NormalizeInPlace();
+		vecOldUp.NormalizeInPlace();
+
+		const float flPitchForward = vecForward.x * pUserCmd->flForwardMove;
+		const float flYawForward = vecForward.y * pUserCmd->flForwardMove;
+		const float flPitchSide = vecRight.x * pUserCmd->flSideMove;
+		const float flYawSide = vecRight.y * pUserCmd->flSideMove;
+		const float flRollUp = vecUp.z * pUserCmd->flUpMove;
+
+		pUserCmd->SetBits(EBaseCmdBits::BASE_BITS_FORWARDMOVE);
+		pUserCmd->flForwardMove = vecOldForward.x * flPitchSide + vecOldForward.y * flYawSide + vecOldForward.x * flPitchForward + vecOldForward.y * flYawForward + vecOldForward.z * flRollUp;
+
+		pUserCmd->SetBits(EBaseCmdBits::BASE_BITS_LEFTMOVE);
+		pUserCmd->flSideMove = vecOldRight.x * flPitchSide + vecOldRight.y * flYawSide + vecOldRight.x * flPitchForward + vecOldRight.y * flYawForward + vecOldRight.z * flRollUp;
+
+		pUserCmd->SetBits(EBaseCmdBits::BASE_BITS_UPMOVE);
+		pUserCmd->flUpMove = vecOldUp.x * flYawSide + vecOldUp.y * flPitchSide + vecOldUp.x * flYawForward + vecOldUp.y * flPitchForward + vecOldUp.z * flRollUp;
+	}
 }

@@ -1,5 +1,7 @@
 #include "antiaim.h"
 
+#include <algorithm>
+
 // used: cheat variables
 #include "../../core/variables.h"
 
@@ -40,12 +42,8 @@ void F::RAGEBOT::ANTIAIM::OnMove(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd, CCSPl
 	int32_t ms_y = pBaseCmd->nMousedX;
 	int32_t ms_x = pBaseCmd->nMousedY;
 
-	// ponytail: bisect 1x — ultima tag = crasha aqui dentro
-	#define AST(n) static bool s_ast_##n{}; if(!s_ast_##n){s_ast_##n=true;L_PRINT(LOG_INFO)<<"ANTIAIM: " #n;}
-	AST(should_start)
 	if (!ShouldRunAntiAim(pCmd, pBaseCmd, pLocalController, pLocalPawn))
 		return;
-	AST(should_done) AST(target_start)
 
 	// -2182423346297399750336966557899.f for fake up, INT_MIN for fake down
 	float targetYaw = pBaseCmd->pViewAngles->angValue.y + 180;
@@ -101,7 +99,12 @@ void F::RAGEBOT::ANTIAIM::OnMove(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd, CCSPl
 		break;
 	}
 
-	pBaseCmd->pViewAngles->angValue = QAngle_t(89.f, MATH::NormalizeYaw(targetYaw));
+	// ponytail: manter pitch original do jogador (I::Input->vecViewAngle.x) para nao travar camera
+	// so modifica pitch para fake up/down explicitos; left/right/back so mexem no yaw
+	const float originalPitch = I::Input != nullptr ? I::Input->vecViewAngle.x : pBaseCmd->pViewAngles->angValue.x;
+	// safety: clamp pitch to valid range (-89 to 89) para evitar "mira pra baixo" / flick
+	const float clampedPitch = std::clamp(originalPitch, -89.f, 89.f);
+	pBaseCmd->pViewAngles->angValue = QAngle_t(clampedPitch, MATH::NormalizeYaw(targetYaw), 0.f);
 }
 
 void MATH::AngleVectors(const QAngle_t& angles, Vector_t* forward, Vector_t* right, Vector_t* up) // now WHY do we have to redefine this?
@@ -305,34 +308,90 @@ void CS_FASTCALL H::OverrideView(void* pClientModeCSNormal, CViewSetup* pSetup)
 		s_bAspectSet = false;
 	}
 
-	// third person: botox camera.cpp:195-213 decide e RESTAURA sempre que nao quer
+	// third person: improved from botox camera.cpp:411-464
 	const bool bWanted = C_GET(bool, Vars.bThirdPerson)
 		&& I::Engine != nullptr && I::Engine->IsConnected() && I::Engine->IsInGame()
+		&& I::Input != nullptr
 		&& SDK::LocalController != nullptr && SDK::LocalController->IsPawnAlive()
-		&& SDK::LocalPawn != nullptr;
+		&& SDK::LocalPawn != nullptr
+		&& IPT::GetBindState(C_GET(KeyBind_t, Vars.kThirdPersonKey));
 
 	if (!bWanted)
 	{
-		// camera_restore: botox camera.cpp:187-193
-		if (I::Input->bInThirdPerson)
+		// camera_restore: botox camera.cpp:403-409
+		if (I::Input != nullptr && I::Input->bInThirdPerson)
 			I::Input->bInThirdPerson = false;
 		return;
 	}
 
-	// ponytail: campo cru @0x688 (kViewAngles); a fn do pattern GET_VIEW_ANGLES e um callsite com outra assinatura
+	// ponytail: campo cru @0x688 (kViewAngles)
 	const QAngle_t viewAngles = I::Input->vecViewAngle;
 	const Vector_t eyePos = SDK::LocalPawn->GetEyePosition();
 
 	Vector_t forward{};
 	MATH::AngleVectors(QAngle_t{ viewAngles.x, viewAngles.y, 0.f }, &forward, nullptr, nullptr);
 
-	const float distance = static_cast<float>(C_GET(int, Vars.nThirdPersonDistance));
+	float distance = static_cast<float>(C_GET(int, Vars.nThirdPersonDistance));
 
-	// botox camera.cpp:229-236: liga o flag do jogo e move a camera; o modelo aparece
-	// porque a camera sai do olho, sem escrever angThirdPersonAngles (o jogo escreve +0x230/0x234 sozinho)
+	// collision detection: botox camera.cpp:355-366 + 441-443
+	if (C_GET(bool, Vars.bThirdPersonCollision))
+	{
+		GameTrace_t trace{};
+		Ray_t ray{};
+		ray.m_vecStart = eyePos;
+		ray.m_vecEnd = eyePos - forward * distance;
+		ray.m_vecMins = Vector_t(0.f, 0.f, 0.f);
+		ray.m_vecMaxs = Vector_t(0.f, 0.f, 0.f);
+		TraceFilter_t filter{};
+		I::GameTraceManager->Init(filter, SDK::LocalPawn, 0x1C300B, 3, 7);
+		I::GameTraceManager->TraceShape(&ray, eyePos, eyePos - forward * distance, &filter, &trace);
+
+		if (trace.m_flFraction < 1.f)
+		{
+			const float length = distance;
+			if (length > 0.f)
+				distance = std::max(0.f, trace.m_flFraction - C_GET(float, Vars.flThirdPersonHull) / length) * distance;
+		}
+	}
+
+	// side/up offset: botox camera.cpp:454-463
+	const float sideOffset = C_GET(float, Vars.flThirdPersonOffsetSide);
+	const float upOffset = C_GET(float, Vars.flThirdPersonOffsetUp);
+
+	Vector_t origin = eyePos - forward * distance;
+
+	if (sideOffset != 0.f || upOffset != 0.f)
+	{
+		Vector_t right{}, up{};
+		MATH::AngleVectors(QAngle_t{ viewAngles.x, viewAngles.y, 0.f }, nullptr, &right, &up);
+		Vector_t target = origin + right * sideOffset + up * upOffset;
+
+		if (C_GET(bool, Vars.bThirdPersonCollision) && (sideOffset != 0.f || upOffset != 0.f))
+		{
+			GameTrace_t trace{};
+			Ray_t ray{};
+			ray.m_vecStart = origin;
+			ray.m_vecEnd = target;
+			ray.m_vecMins = Vector_t(0.f, 0.f, 0.f);
+			ray.m_vecMaxs = Vector_t(0.f, 0.f, 0.f);
+			TraceFilter_t filter{};
+			I::GameTraceManager->Init(filter, SDK::LocalPawn, 0x1C300B, 3, 7);
+			I::GameTraceManager->TraceShape(&ray, origin, target, &filter, &trace);
+
+			if (trace.m_flFraction < 1.f)
+				origin = origin + (target - origin) * trace.m_flFraction;
+			else
+				origin = target;
+		}
+		else
+		{
+			origin = target;
+		}
+	}
+
+	// botox camera.cpp:445-451: usa SetThirdPerson e seta view angles corretos
 	I::Input->bInThirdPerson = true;
-	pSetup->vecOrigin = eyePos - forward * distance;
-	// yaw do setup = yaw do input, senao o player "swaya" ao girar (botox camera.cpp:234)
+	pSetup->vecOrigin = origin;
 	pSetup->angView = QAngle_t{ viewAngles.x, viewAngles.y, 0.f };
 }
 

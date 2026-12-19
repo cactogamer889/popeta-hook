@@ -1,6 +1,4 @@
 #include "rage.h"
-#include <string>
-#include <sstream>
 
 // used: cheat variables
 #include "../../core/variables.h"
@@ -544,29 +542,20 @@ bool F::RAGEBOT::RAGE::HitScan(HitScanResult* result, CUserCmd* pCmd, CBaseUserC
 
 void F::RAGEBOT::RAGE::AutoRevolver(C_CSPlayerPawn* pLocalPawn, CUserCmd* pCmd)
 {
-	// ponytail: bisect 1x com enderecos — ultima linha impressa antes do crash = chamada que deref
-	#define ARSTEP(n,x) static bool s_ars_##n{}; if(!s_ars_##n){s_ars_##n=true;L_PRINT(LOG_INFO)<<"AutoRev: " #n<<" "<<x;}
-	ARSTEP(pawn,(void*)pLocalPawn)
 	C_CSWeaponBaseGun* pWeapon = pLocalPawn->GetCurrentWeapon();
-	// ponytail: transicao real (nao 1x) — imprime so quando arma muda (null<->valida ou troca de arma)
-	{ static void* s_prev{}; if ((void*)pWeapon != s_prev) { L_PRINT(LOG_INFO) << "AutoRev weapon_change " << s_prev << " -> " << (void*)pWeapon; s_prev = (void*)pWeapon; } }
-	ARSTEP(weapon_done,(void*)pWeapon)
 	if (pWeapon == nullptr)
 		return;
 
-	ARSTEP(attr_done,(void*)pWeapon->GetAttributeManager())
 	C_AttributeContainer* attribs = pWeapon->GetAttributeManager();
 	if (attribs == nullptr)
 		return;
 
-	ARSTEP(item_done,(void*)attribs->GetItem())
 	C_EconItemView* item = attribs->GetItem();
 	if (item == nullptr)
 		return;
 
 	static int ticks = 0;
 	static int oldTicks = 0;
-	ARSTEP(idx_start_done,(void*)item)
 	if (item->GetItemDefinitionIndex() != WEAPON_R8_REVOLVER || !pLocalPawn->CanAttack())
 	{
 		ticks = 0;
@@ -600,13 +589,8 @@ void F::RAGEBOT::RAGE::OnMove(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd, CCSPlaye
 	if (!C_GET(bool, Vars.bRageEnable))
 		return;
 
-	// ponytail: bisect 1x dentro RAGE::OnMove
-	#define RST(n) static bool s_rst_##n{}; if(!s_rst_##n){s_rst_##n=true;L_PRINT(LOG_INFO)<<"RAGE: " #n;}
-	RST(autorev_start)
 	AutoRevolver(pLocalPawn, pCmd);
-	RST(autorev_done) RST(pick_start)
 	PickScanTarget(pLocalController, pLocalPawn);
-	RST(pick_done)
 
 	C_CSPlayerPawn* target = I::GameResourceService->pGameEntitySystem->Get<C_CSPlayerPawn>(scanTarget.entity);
 	if (target == nullptr || target->GetHealth() < 1)
@@ -639,19 +623,12 @@ void F::RAGEBOT::RAGE::OnMove(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd, CCSPlaye
 	if (TargetController == nullptr)
 		return;
 
-	SDK::fnConColorMsg(Color_t(0.f, 0.f, 1.f), "RAGEBOT DEBUG START\n");
-	std::ostringstream debugMessage{};
-	debugMessage << "Firing a shot at " << TargetController->GetPlayerName() << " at tick " << I::GlobalVars->nCurrentTick << " into tick " << result.LCTick << " (" << result.LCSimTime << " simtime)\n";
-	debugMessage << "Hit-chance: " << result.hitChance * 100 << "%% \\ Expected damage: " << result.damage << " \\ At hitbox: " << result.hitbox << "\n";
-
 	QAngle_t aimAngle = result.aimAngle;
-	debugMessage << "Shot angle: (" << aimAngle.x << ", " << aimAngle.y << ", " << aimAngle.z << ")\n";
 	if (C_GET(bool, Vars.bHideshots))
 		aimAngle.x -= 40;
 	pBaseCmd->pViewAngles->angValue = aimAngle;
 	pBaseCmd->SetBits(EBaseCmdBits::BASE_BITS_VIEWANGLES);
 	pBaseCmd->PressButton(IN_ATTACK);
-	debugMessage << "Sub-tick attack fraction: " << I::GlobalVars->flTickFraction1 << "\n";
 	pCmd->SetButton(IN_ATTACK, true);
 
 	int originalTickCount = -1;
@@ -703,14 +680,7 @@ void F::RAGEBOT::RAGE::OnMove(CUserCmd* pCmd, CBaseUserCmdPB* pBaseCmd, CCSPlaye
 	pInputEntry->flPlayerTickFraction = I::GlobalVars->flTickFraction1;
 	pInputEntry->SetBits(0x1E1F);
 
-	debugMessage << "Finished constructing input entry.\nLC Delta: " << pInputEntry->nPlayerTickCount - tick << "\n";
-
 	pCmd->csgoUserCmd.nAttack1StartHistoryIndex = 0;
 	pCmd->csgoUserCmd.CheckAndSetBits(ECSGOUserCmdBits::CSGOUSERCMD_BITS_ATTACK1START);
 	// AddInputHistoryEntry já inseriu a entry no rep (fn do jogo); .add() manual duplicaria.
-
-	std::string string = debugMessage.str();
-	SDK::fnMsg(string.c_str());
-
-	SDK::fnConColorMsg(Color_t(0.f, 0.f, 1.f), "RAGEBOT DEBUG END\n");
 }

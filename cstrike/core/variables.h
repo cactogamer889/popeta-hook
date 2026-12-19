@@ -96,7 +96,12 @@ struct Variables_t
 	C_ADD_VARIABLE(Color_t, colVisualChamsIgnoreZ, Color_t(255, 0, 0));
 
 	C_ADD_VARIABLE(bool, bThirdPerson, false);
-	C_ADD_VARIABLE(int, nThirdPersonDistance, 50.f);
+	C_ADD_VARIABLE(KeyBind_t, kThirdPersonKey, KeyBind_t(0, 1));
+	C_ADD_VARIABLE(int, nThirdPersonDistance, 130);
+	C_ADD_VARIABLE(bool, bThirdPersonCollision, true);
+	C_ADD_VARIABLE(float, flThirdPersonHull, 12.f);
+	C_ADD_VARIABLE(float, flThirdPersonOffsetSide, 0.f);
+	C_ADD_VARIABLE(float, flThirdPersonOffsetUp, 0.f);
 
 	C_ADD_VARIABLE(bool, bWorldModulation, false);
 	C_ADD_VARIABLE(ColorPickerVar_t, colWorld, ColorPickerVar_t(255, 255, 255));
@@ -121,6 +126,8 @@ struct Variables_t
 	C_ADD_VARIABLE(bool, bJumpBug, false);
 	C_ADD_VARIABLE(bool, bEdgeJump, false);
 	C_ADD_VARIABLE(bool, bQuickStop, false);
+
+
 #pragma endregion
 
 #pragma region variables_menu

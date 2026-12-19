@@ -23,7 +23,9 @@ void CPredictionSystem::RunPrediction(CNetworkGameClient* pNetworkGameClient, in
 
 void CPredictionSystem::Begin(CCSGOInput* pInput, CUserCmd* pUserCmd)
 {
-	// ponytail: LocalController null-check proprio — Begin pode ser chamado com cache stale/null
+	// DESABILITADO: vtable 39/26/40 crasham neste build; PostPrediction (End) segue ativo
+	return;
+
 	if (!I::GlobalVars || !SDK::LocalPawn || !SDK::LocalController || !SDK::LocalController->IsPawnAlive())
 		return;
 
@@ -68,18 +70,12 @@ void CPredictionSystem::Begin(CCSGOInput* pInput, CUserCmd* pUserCmd)
 	I::Prediction->bFirstPrediction = false;
 	I::Prediction->InPrediction = true;
 
-	// ponytail: granular bisect 1x dentro Begin — ultima tag = crasha com pawn vivo
-	#define PSTEP(n) static bool s_ps_##n{}; if(!s_ps_##n){s_ps_##n=true;L_PRINT(LOG_INFO)<<"predBegin: " #n;}
-	PSTEP(setpred_start)
-	pMovementServices->SetPredictionCommand(pUserCmd);
-	PSTEP(setpred_done) PSTEP(runcmd_start)
-	pMovementServices->RunCommand(pUserCmd);
-	PSTEP(runcmd_done) PSTEP(runpred_start)
+	// pMovementServices->SetPredictionCommand(pUserCmd);
+	// pMovementServices->RunCommand(pUserCmd);
 
 	// update prediction
 	if (pNetworkGameClient->bShouldPredict && pNetworkGameClient->nDeltaTick > 0 && pNetworkGameClient->nSomePredictionTick > 0)
 		RunPrediction(pNetworkGameClient, client_command_tick);
-	PSTEP(runpred_done)
 
 	// restore tickbase
 	SDK::LocalController->GetTickBase() = predictionData.nTickBase;
@@ -105,7 +101,7 @@ void CPredictionSystem::End(CCSGOInput* pInput, CUserCmd* pUserCmd)
 	if (!pNetworkGameClient)
 		return;
 
-	pMovementServices->ResetPredictionCommand();
+	// pMovementServices->ResetPredictionCommand();
 	SDK::LocalController->GetCurrentCommand() = nullptr;
 
 	// restore global variables
