@@ -340,6 +340,9 @@ void CS_FASTCALL H::CreateMove(CCSGOInput* pInput, int nSlot, char cInput)
 	SDK::LocalPawn = I::GameResourceService->pGameEntitySystem->Get<C_CSPlayerPawn>(SDK::LocalController->GetPawnHandle());
 	if (SDK::LocalPawn == nullptr)
 		return;
+	// botox create_move.cpp:150 — so opera com pawn vivo (IsEntityAlive) e weapon services validos
+	if (!SDK::LocalController->IsPawnAlive() || SDK::LocalPawn->GetHealth() <= 0 || SDK::LocalPawn->GetWeaponServices() == nullptr)
+		return;
 
 	HandleRemovals(SDK::LocalPawn);
 	g_PredictionSystem->Begin(pInput, pCmd);
