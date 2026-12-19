@@ -84,8 +84,8 @@ namespace H
 
 	// game's functions
 	ViewMatrix_t* CS_FASTCALL GetMatrixForView(CRenderGameSystem* pRenderGameSystem, IViewRender* pViewRender, ViewMatrix_t* pOutWorldToView, ViewMatrix_t* pOutViewToProjection, ViewMatrix_t* pOutWorldToProjection, ViewMatrix_t* pOutWorldToPixels);
-	//bool CS_FASTCALL CreateMove(CCSGOInput* pInput, int nSlot, CUserCmd* pCmd);
-	bool CS_FASTCALL CreateMove(CCSGOInput* pInput, int nSlot, float flInputSampleTime, bool bActive); // universal-offsets: patterns.json/VTABLES.md
+	// botox create_move.h:10 / hooks.cpp — CCSGOInput vtable[5]
+	void CS_FASTCALL CreateMove(CCSGOInput* pInput, int nSlot, char cInput);
 	bool CS_FASTCALL MouseInputEnabled(void* pThisptr);
 	void CS_FASTCALL FrameStageNotify(void* rcx, int nFrameStage);
 	__int64* CS_FASTCALL LevelInit(void* pClientModeShared, const char* szNewMap);

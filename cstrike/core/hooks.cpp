@@ -307,42 +307,39 @@ void HandleRemovals(C_CSPlayerPawn* pLocalPawn)
 		pLocalPawn->GetFlashMaxAlpha() = 255.0f;
 }
 
-//bool CS_FASTCALL H::CreateMove(CCSGOInput* pInput, int nSlot, CUserCmd* pCmd)
-bool CS_FASTCALL H::CreateMove(CCSGOInput* pInput, int nSlot, float flInputSampleTime, bool bActive)
+void CS_FASTCALL H::CreateMove(CCSGOInput* pInput, int nSlot, char cInput)
 {
 	const auto oCreateMove = hkCreateMove.GetOriginal();
 	if (oCreateMove == nullptr || pInput == nullptr)
-		return true;
-	const bool bResult = oCreateMove(pInput, nSlot, flInputSampleTime, bActive);
-	if (!bActive)
-		return bResult;
+		return;
+	oCreateMove(pInput, nSlot, cInput);
 	if (I::Engine == nullptr || !I::Engine->IsConnected() || !I::Engine->IsInGame())
-		return bResult;
+		return;
 
 	CUserCmd* pCmd = pInput->GetUserCmd();
 	SDK::Cmd = pCmd;
 	I::Input = pInput;
 	if (SDK::Cmd == nullptr)
-		return bResult;
+		return;
 
 	CBaseUserCmdPB* pBaseCmd = SDK::Cmd->csgoUserCmd.pBaseCmd;
 	if (pBaseCmd == nullptr)
-		return bResult;
+		return;
 
 	SDK::LocalController = CCSPlayerController::GetLocalPlayerController();
 	if (SDK::LocalController == nullptr)
-		return bResult;
+		return;
 
 	// team-select: controller sem pawn handle valido; Get<>() com handle invalido lia lixo.
 	const auto hPawn = SDK::LocalController->GetPawnHandle();
 	if (!hPawn.IsValid())
 	{
 		SDK::LocalPawn = nullptr;
-		return bResult;
+		return;
 	}
 	SDK::LocalPawn = I::GameResourceService->pGameEntitySystem->Get<C_CSPlayerPawn>(SDK::LocalController->GetPawnHandle());
 	if (SDK::LocalPawn == nullptr)
-		return bResult;
+		return;
 
 	HandleRemovals(SDK::LocalPawn);
 	g_PredictionSystem->Begin(pInput, pCmd);
@@ -359,7 +356,6 @@ bool CS_FASTCALL H::CreateMove(CCSGOInput* pInput, int nSlot, float flInputSampl
 	//if (CRC::CalculateCRC(pBaseCmd) == true)
 	//	CRC::Apply(SDK::Cmd);
 
-	return bResult;
 }
 
 bool CS_FASTCALL H::MouseInputEnabled(void* pThisptr)

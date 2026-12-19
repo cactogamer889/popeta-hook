@@ -2,24 +2,24 @@
 
 namespace PATTERNS
 {
-	const char* const GET_MATRIX_FOR_VIEW = "40 53 48 83 EC 60 0F 29 74 24 50 0F 57 DB F3 0F";
+	const char* const GET_MATRIX_FOR_VIEW = "40 53 48 83 EC 60 0F 29 74 24 50 0F 57 DB F3 0F 10 ? ? ? ? ? 49 8B D8";
 	// botox vp_grenade.cpp:70 / web.cpp:1535: lea rcx, [view matrix global] -> RelativeAddress(hit, 3, 7)
 	const char* const VIEW_MATRIX = "48 8D 0D ? ? ? ? 48 89 44 24 ? 48 89 4C 24 ? 4C 8D 0D";
-	// CreateMove via pattern (nao-vtable): universal @client 0xCFF7A0; vtable slot 21 e outra fn
-	const char* const CREATE_MOVE = "48 8B C4 4C 89 40 18 48 89 48 08 55 53 57 41 55";
+	// botox hooks.cpp:185 — CCSGOInput::CreateMove vtable[5], cmd final apos o original
+	const char* const CREATE_MOVE = "85 D2 0F 85 ? ? ? ? 48 8B C4 44 88 40";
 	// botox patterns: 1 hit cada no client.dll atual (LevelInit rva 0xB932B0, LevelShutdown rva 0xB933B0 = xref de "map_shutdown")
-	const char* const LEVEL_INIT = "48 89 74 24 ? 57 48 83 EC ? 48 8B 0D ? ? ? ? 48 8B FA";
-	const char* const LEVEL_SHUTDOWN = "48 83 EC ? 48 8B 0D ? ? ? ? 48 8D 15 ? ? ? ? 45 33 C9 45 33 C0 48 8B 01 FF 50 ? 48 85 C0 74 ? 48 8B 0D ? ? ? ? 48 8B D0 4C 8B 01 41 FF 50 ? 48 83 C4 ? E9";
-	const char* const OVERRIDE_VIEW = "40 53 57 48 83 EC 58 48 8B FA E8 ? ? ? ? 48";
-	const char* const VALIDATE_INPUT = "48 89 5C 24 18 55 57 41 56 48 8D 6C 24 C9 48 81";
-	const char* const DRAW_OBJECT = "48 8B C4 4C 89 48 20 4C 89 40 18 88 50 10 48 89 48 08 55 48";
+	const char* const LEVEL_INIT = "48 89 5C 24 ? 48 89 74 24 ? 57 48 83 EC 20 48 8D B9 ? ? ? ? 48 8B F1";
+	const char* const LEVEL_SHUTDOWN = "48 83 EC 28 48 8B 0D ? ? ? ? 48 8D 15 ? ? ? ? 45 33 C9 45 33 C0 48 8B 01 FF 50 30 48 85 C0 74 11 48 8B 0D ? ? ? ? 48 8B D0 4C 8B 01 41 FF 50 40 48 83 C4 28 E9";
+	const char* const OVERRIDE_VIEW = "40 53 57 48 83 EC ? 48 8B FA E8 ? ? ? ? 48 8B 05 ? ? ? ? 80 78 58 00 0F 84";
+	const char* const VALIDATE_INPUT = "48 89 5C 24 ? 55 57 41 56 48 8D 6C 24 ? 48 81 EC B0 00 00 00 8B 01 48 8B F9 81 4A 10 00 02";
+	const char* const DRAW_OBJECT = "48 8B C4 4C 89 48 20 4C 89 40 18 88 50 10 48 89 48 08 55 48 8D A8 18 F9 FF FF 48 81 EC E0 07 00 00";
 	const char* const RENDER_BATCH_LIST = "4C 8B DC 53 48 81 EC D0 00 00 00 83 79 30 01 48 8B D9 0F 8C";
 	const char* const DRAW_SCOPE_OVERLAY_CALL = "E8 ? ? ? ? 80 7C 24 ? ? 74 ? F3 0F 10 0D";
 	const char* const GET_FOV_CALL = "E8 ? ? ? ? F3 0F 11 45 ? 48 8B 74 24 ? 48 8B 5C 24";
 
 	// rendersystemdx11: mov [rip+SwapChain],rsi; mov [rip+?],rdi; mov [rip+?],rbp; mov [rip+?],r15
 	const char* const SWAPCHAIN = "48 89 35 ? ? ? ? 48 89 3D ? ? ? ? 48 89 2D ? ? ? ? 4C 89 3D";
-	const char* const CSGO_INPUT = "48 8B 0D ? ? ? ? 4C 8B C6 8B 10 E8";
+	const char* const CSGO_INPUT = "48 8B 0D ? ? ? ? 4C 8D 47 14";
 	const char* const GLOBAL_VARS = "48 89 15 ? ? ? ? 48 89 42";
 	const char* const PVS_MANAGER = "48 8D 0D ? ? ? ? 33 D2 FF 50";
 	const char* const GAME_TRACE_MANAGER = "48 8B 0D ? ? ? ? 48 8D 34 52";
