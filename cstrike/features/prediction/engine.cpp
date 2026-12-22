@@ -79,11 +79,17 @@ void CPredictionSystem::Begin(CCSGOInput* pInput, CUserCmd* pUserCmd)
 
 	// restore tickbase
 	SDK::LocalController->GetTickBase() = predictionData.nTickBase;
+	this->bHasBegun = true;
 }
 
 void CPredictionSystem::End(CCSGOInput* pInput, CUserCmd* pUserCmd)
 {
-	// ponytail: LocalController null-check proprio — Begin pode ser chamado com cache stale/null
+	// Begin retorna cedo (desabilitado): predictionData esta zerada; nunca restaurar
+	// GlobalVars/tickbase sem um Begin que os tenha salvo. So PostPrediction roda.
+	if (!this->bHasBegun)
+		return;
+	this->bHasBegun = false;
+
 	if (!I::GlobalVars || !SDK::LocalPawn || !SDK::LocalController || !SDK::LocalController->IsPawnAlive())
 		return;
 

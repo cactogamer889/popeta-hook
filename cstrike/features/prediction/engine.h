@@ -61,6 +61,8 @@ private:
 public:
 	PredictionData_t predictionData;
 	int nLastSequence = 0;
+	// Begin desabilitado nesta build: End so restaura GlobalVars/tickbase se Begin tiver rodado.
+	bool bHasBegun = false;
 };
 
 inline auto g_PredictionSystem = std::make_shared<CPredictionSystem>();
