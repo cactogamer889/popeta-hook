@@ -307,42 +307,44 @@ void HandleRemovals(C_CSPlayerPawn* pLocalPawn)
 		pLocalPawn->GetFlashMaxAlpha() = 255.0f;
 }
 
-void CS_FASTCALL H::CreateMove(CCSGOInput* pInput, int nSlot, char cInput)
+bool CS_FASTCALL H::CreateMove(CCSGOInput* pInput, int nSlot, float flInputSampleTime, bool bActive)
 {
 	const auto oCreateMove = hkCreateMove.GetOriginal();
 	if (oCreateMove == nullptr || pInput == nullptr)
-		return;
-	oCreateMove(pInput, nSlot, cInput);
+		return true;
+	const bool bResult = oCreateMove(pInput, nSlot, flInputSampleTime, bActive);
+	if (!bActive)
+		return bResult;
 	if (I::Engine == nullptr || !I::Engine->IsConnected() || !I::Engine->IsInGame())
-		return;
+		return bResult;
 
 	CUserCmd* pCmd = pInput->GetUserCmd();
 	SDK::Cmd = pCmd;
 	I::Input = pInput;
 	if (SDK::Cmd == nullptr)
-		return;
+		return bResult;
 
 	CBaseUserCmdPB* pBaseCmd = SDK::Cmd->csgoUserCmd.pBaseCmd;
 	if (pBaseCmd == nullptr)
-		return;
+		return bResult;
 
 	SDK::LocalController = CCSPlayerController::GetLocalPlayerController();
 	if (SDK::LocalController == nullptr)
-		return;
+		return bResult;
 
 	// team-select: controller sem pawn handle valido; Get<>() com handle invalido lia lixo.
 	const auto hPawn = SDK::LocalController->GetPawnHandle();
 	if (!hPawn.IsValid())
 	{
 		SDK::LocalPawn = nullptr;
-		return;
+		return bResult;
 	}
 	SDK::LocalPawn = I::GameResourceService->pGameEntitySystem->Get<C_CSPlayerPawn>(SDK::LocalController->GetPawnHandle());
 	if (SDK::LocalPawn == nullptr)
-		return;
+		return bResult;
 	// botox create_move.cpp:150 — so opera com pawn vivo (IsEntityAlive) e weapon services validos
 	if (!SDK::LocalController->IsPawnAlive() || SDK::LocalPawn->GetHealth() <= 0 || SDK::LocalPawn->GetWeaponServices() == nullptr)
-		return;
+		return bResult;
 
 	HandleRemovals(SDK::LocalPawn);
 	g_PredictionSystem->Begin(pInput, pCmd);
@@ -359,6 +361,7 @@ void CS_FASTCALL H::CreateMove(CCSGOInput* pInput, int nSlot, char cInput)
 	//if (CRC::CalculateCRC(pBaseCmd) == true)
 	//	CRC::Apply(SDK::Cmd);
 
+	return bResult;
 }
 
 bool CS_FASTCALL H::MouseInputEnabled(void* pThisptr)

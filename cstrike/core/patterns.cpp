@@ -5,8 +5,8 @@ namespace PATTERNS
 	const char* const GET_MATRIX_FOR_VIEW = "40 53 48 83 EC 60 0F 29 74 24 50 0F 57 DB F3 0F 10 ? ? ? ? ? 49 8B D8";
 	// botox vp_grenade.cpp:70 / web.cpp:1535: lea rcx, [view matrix global] -> RelativeAddress(hit, 3, 7)
 	const char* const VIEW_MATRIX = "48 8D 0D ? ? ? ? 48 89 44 24 ? 48 89 4C 24 ? 4C 8D 0D";
-	// botox hooks.cpp:185 — CCSGOInput::CreateMove vtable[5], cmd final apos o original
-	const char* const CREATE_MOVE = "85 D2 0F 85 ? ? ? ? 48 8B C4 44 88 40";
+	// universal @client 0xCFEBA0 (1 hit) — bool CreateMove(CCSGOInput*, int, float, bool)
+	const char* const CREATE_MOVE = "48 8B C4 4C 89 40 18 48 89 48 08 55 53 57 41 55";
 	// botox patterns: 1 hit cada no client.dll atual (LevelInit rva 0xB932B0, LevelShutdown rva 0xB933B0 = xref de "map_shutdown")
 	const char* const LEVEL_INIT = "48 89 5C 24 ? 48 89 74 24 ? 57 48 83 EC 20 48 8D B9 ? ? ? ? 48 8B F1";
 	const char* const LEVEL_SHUTDOWN = "48 83 EC 28 48 8B 0D ? ? ? ? 48 8D 15 ? ? ? ? 45 33 C9 45 33 C0 48 8B 01 FF 50 30 48 85 C0 74 11 48 8B 0D ? ? ? ? 48 8B D0 4C 8B 01 41 FF 50 40 48 83 C4 28 E9";
