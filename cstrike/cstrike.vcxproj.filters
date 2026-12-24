@@ -140,6 +140,12 @@
     <ClInclude Include="core\config.h">
       <Filter>core</Filter>
     </ClInclude>
+    <ClInclude Include="core\builds.h">
+      <Filter>core</Filter>
+    </ClInclude>
+    <ClInclude Include="core\dump.h">
+      <Filter>core</Filter>
+    </ClInclude>
     <ClInclude Include="core\convars.h">
       <Filter>core</Filter>
     </ClInclude>
@@ -414,6 +420,9 @@
     </ClCompile>
     <ClCompile Include="core.cpp" />
     <ClCompile Include="core\config.cpp">
+      <Filter>core</Filter>
+    </ClCompile>
+    <ClCompile Include="core\dump.cpp">
       <Filter>core</Filter>
     </ClCompile>
     <ClCompile Include="core\convars.cpp">

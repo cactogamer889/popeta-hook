@@ -28,6 +28,8 @@
 #include "core/schema.h"
 // used: convar setup
 #include "core/convars.h"
+// used: offline dumper (builds/include + per-build archive)
+#include "core/dump.h"
 // used: menu
 #include "core/menu.h"
 
@@ -152,6 +154,11 @@ static bool Setup(HMODULE hModule)
 		L_PRINT(LOG_WARNING) << CS_XOR("failed to dump convars");
 	else
 		L_PRINT(LOG_NONE) << L::SetColor(LOG_COLOR_FORE_GREEN | LOG_COLOR_FORE_INTENSITY) << CS_XOR("convars dumped, output: \"convars.txt\"");
+
+	if (!DUMP::Setup())
+		L_PRINT(LOG_WARNING) << CS_XOR("offline build dumper failed");
+	else
+		L_PRINT(LOG_NONE) << L::SetColor(LOG_COLOR_FORE_GREEN | LOG_COLOR_FORE_INTENSITY) << CS_XOR("offline build dumper completed (builds/, include/, latest_diff.json)");
 
 // setup hooks
 	if (!H::Setup())
