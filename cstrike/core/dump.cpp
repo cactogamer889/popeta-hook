@@ -663,7 +663,6 @@ namespace
 			{ "DRAW_OBJECT", "scenesystem.dll", PATTERNS::DRAW_OBJECT },
 			{ "RENDER_BATCH_LIST", "scenesystem.dll", PATTERNS::RENDER_BATCH_LIST },
 			{ "RELATIVE_MOUSE_MODE", "inputsystem.dll", PATTERNS::RELATIVE_MOUSE_MODE },
-			{ "SWAPCHAIN", "rendersystemdx11.dll", PATTERNS::SWAPCHAIN },
 		};
 
 		DumpStream_t out;

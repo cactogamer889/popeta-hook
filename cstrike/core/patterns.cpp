@@ -17,8 +17,7 @@ namespace PATTERNS
 	const char* const DRAW_SCOPE_OVERLAY_CALL = "48 8B C4 53 57 48 83 EC 68 48 8B FA 44 0F 29 40"; // dump14202 DrawScopeOverlay fn-start; hook consumer direct (no GetAbsoluteAddress)
 	const char* const GET_FOV_CALL = "48 89 5C 24 08 57 48 83 EC 20 48 83 79 38 00 48 8B F9"; // named14202 CCSPlayer_CameraServices::GetFOV fn-start; hook consumer direct
 
-	// rendersystemdx11: mov [rip+SwapChain],rsi; mov [rip+?],rdi; mov [rip+?],rbp; mov [rip+?],r15
-	const char* const SWAPCHAIN = "48 89 35 ? ? ? ? 48 89 3D ? ? ? ? 48 89 2D ? ? ? ? 4C 89 3D";
+	// ponytail: SWAPCHAIN pattern removido — sem consumidor; swapchain vem de dummy device/vtable em interfaces.cpp.
 	const char* const CSGO_INPUT = "48 8B 0D ? ? ? ? 4C 8D 47 14";
 	const char* const GLOBAL_VARS = "48 89 15 ? ? ? ? 48 89 42";
 	const char* const PVS_MANAGER = "48 8D 0D ? ? ? ? 33 D2 FF 50";
@@ -98,5 +97,5 @@ namespace PATTERNS
 	const char* const MOUSE_INPUT_ENABLED = "40 53 48 83 EC 20 80 B9 BC 0B 00 00 00 48 8B D9"; // dump14202 MouseInputEnabled verbatim (ref only; hook uses vtable23)
 	const char* const RELATIVE_MOUSE_MODE = "48 89 6C 24 10 48 89 74 24 18 48 89 7C 24 20 41 56 48 83 EC 20 0F B6 F2"; // dump14202 RelativeMouseMode verbatim
 	const char* const ON_ADD_ENTITY = "48 89 74 24 10 57 48 83 EC 20 41 B9 FF 7F 00 00 41 8B C0 41 23 C1 48 8B F2 41 83 F8 FF 48 8B F9 44 0F 45 C8 41 81 F9 00 40 00 00 73 0D FF 81 20"; // already equal to dump add_entity family; kept
-	const char* const ON_REMOVE_ENTITY = "48 89 74 24 10 57 48 83 EC 20 41 B9 FF 7F 00 00 41 8B C0 41 23 C1 48 8B F2 41 83 FF 48 44 45 41 81 00 40 00 00 73 08 FF 89 20"; // dump14202 OnRemoveEntity verbatim
+	const char* const ON_REMOVE_ENTITY = "48 89 74 24 10 57 48 83 EC 20 41 B9 FF 7F 00 00 41 8B C0 41 23 C1 48 8B F2 41 83 F8 FF 48 8B F9 44 0F 45 C8 41 81 F9 00 40 00 00 73 08 FF 89 20"; // dump14202 OnRemoveEntity verbatim (previous "41 83 FF 48 44 45" was corrupt/truncated, 0 hits)
 }

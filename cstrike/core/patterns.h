@@ -23,7 +23,6 @@ namespace PATTERNS
 	extern const char* const GET_FOV_CALL;
 
 	// interfaces / globals
-	extern const char* const SWAPCHAIN;
 	extern const char* const CSGO_INPUT;
 	extern const char* const GLOBAL_VARS;
 	extern const char* const PVS_MANAGER;
