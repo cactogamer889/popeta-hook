@@ -12,7 +12,7 @@
  * - used to verify game version
  */
 
-#define CS_PRODUCTSTRINGVERSION CS_XOR("1.42.0.1")
+#define CS_PRODUCTSTRINGVERSION CS_XOR("1.42.0.2")
 
 /*
  * game's modules

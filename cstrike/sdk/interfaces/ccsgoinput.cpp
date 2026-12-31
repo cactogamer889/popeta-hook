@@ -5,11 +5,14 @@
 
 CUserCmd* CCSGOInput::GetUserCmd()
 {
-	// SILENTWARE GetUserCmd (14202 call-sites): get_command_index(out) -> index-1
-	// -> get_user_cmd_base(cmd_base_global, index) -> sequence @base+0x5C00
+	// GetUserCmd (call-sites atuais): get_command_index(out) -> index-1
+	// -> get_user_cmd_base(cmd_base_global, index) -> sequence @base+0x5910
 	// -> get_user_cmd(controller, sequence). O antigo tratava get_usercmd_base
 	// (SetupCmd) como unsigned(controller): commandNumber lixo -> pCmd nulo/lixo
 	// em CreateMove, matando TODAS as features de movimento.
+	// Os 3 call-sites SILENTWARE (14202) nao casam mais na DLL atual
+	// (16/12/2026); equivalentes achados via xrefs p/ 0x944840/0x9449D0/0x944800
+	// e conferidos 1x cada: global RVA 0x221EC70, seq @+0x5910.
 	auto controller = CCSPlayerController::GetLocalPlayerController();
 	if (!controller)
 		return nullptr;
@@ -27,13 +30,13 @@ CUserCmd* CCSGOInput::GetUserCmd()
 		command_index = 0xFFFFFFFF;
 
 	static void* cmd_base_address = *reinterpret_cast<void**>(
-		MEM::ResolveRelativeAddress(MEM::FindPattern(CLIENT_DLL, "48 8B 0D ? ? ? ? E8 ? ? ? ? 48 8B CF 4C 8B E8"), 0x3, 0x7));
+		MEM::ResolveRelativeAddress(MEM::FindPattern(CLIENT_DLL, "48 8B 0D ? ? ? ? E8 ? ? ? ? 48 8B CF 4C 8B F8 44 8B B0 10 59 00 00"), 0x3, 0x7));
 	if (!cmd_base_address)
 		return nullptr;
 
 	using GetUserCmdBaseFn = void*(__fastcall*)(void*, int);
 	static auto get_user_cmd_base = reinterpret_cast<GetUserCmdBaseFn>(
-		MEM::GetAbsoluteAddress(MEM::FindPattern(CLIENT_DLL, "E8 ? ? ? ? 48 8B CF 4C 8B E8 44 8B B8"), 1, 0));
+		MEM::GetAbsoluteAddress(MEM::FindPattern(CLIENT_DLL, "48 8B 0D ? ? ? ? E8 ? ? ? ? 4C 8B F0 48 85 C0 74 ? 33 F6 8D 4F F8"), 0xB, 0));
 	if (!get_user_cmd_base)
 		return nullptr;
 
@@ -41,11 +44,11 @@ CUserCmd* CCSGOInput::GetUserCmd()
 	if (!user_cmd_base)
 		return nullptr;
 
-	DWORD sequence_number = *reinterpret_cast<DWORD*>(reinterpret_cast<std::uintptr_t>(user_cmd_base) + 0x5C00);
+	DWORD sequence_number = *reinterpret_cast<DWORD*>(reinterpret_cast<std::uintptr_t>(user_cmd_base) + 0x5910);
 
 	using GetUserCmdFn = CUserCmd*(__fastcall*)(void*, DWORD);
 	static auto get_user_cmd = reinterpret_cast<GetUserCmdFn>(
-		MEM::GetAbsoluteAddress(MEM::FindPattern(CLIENT_DLL, "E8 ? ? ? ? 48 8B 0D ? ? ? ? 45 33 E4 48 89 44 24"), 1, 0));
+		MEM::GetAbsoluteAddress(MEM::FindPattern(CLIENT_DLL, "8B D7 49 8B CE E8 ? ? ? ? 48 85 C0 74 ? 83 B8 88 00 00 00 00"), 5, 0));
 	if (!get_user_cmd)
 		return nullptr;
 

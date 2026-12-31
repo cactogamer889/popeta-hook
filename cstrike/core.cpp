@@ -176,11 +176,18 @@ static bool Setup(HMODULE hModule)
 		L_PRINT(LOG_NONE) << L::SetColor(LOG_COLOR_FORE_GREEN | LOG_COLOR_FORE_INTENSITY) << CS_XOR("configuration system initialization completed");
 
 	// @note: this doesn't affect much, but it's good to know if we're using different version of the game
+	// GetProductVersionString (vfunc84) devolve lixo nessa build: valida antes
+	// de comparar/imprimir, senao o log sai binario. Sem fallback de string.
 	if (I::Engine != nullptr)
 	{
 		const char* szProductVersion = I::Engine->GetProductVersionString();
-		if (szProductVersion != nullptr && CRT::StringCompare(szProductVersion, CS_PRODUCTSTRINGVERSION) != 0)
+		const bool bValidVersion = szProductVersion != nullptr
+			&& CRT::StringLengthN(szProductVersion, 32U) > 0U
+			&& CRT::StringLengthN(szProductVersion, 32U) < 32U;
+		if (bValidVersion && CRT::StringCompare(szProductVersion, CS_PRODUCTSTRINGVERSION) != 0)
 			L_PRINT(LOG_WARNING) << L::SetColor(LOG_COLOR_FORE_YELLOW | LOG_COLOR_FORE_INTENSITY) << CS_XOR("version mismatch! local CS2 version: ") << CS_PRODUCTSTRINGVERSION << CS_XOR(", current CS2 version: ") << szProductVersion << CS_XOR(". Leerware might not function as normal.");
+		else if (!bValidVersion)
+			L_PRINT(LOG_WARNING) << L::SetColor(LOG_COLOR_FORE_YELLOW | LOG_COLOR_FORE_INTENSITY) << CS_XOR("version mismatch! local CS2 version: ") << CS_PRODUCTSTRINGVERSION << CS_XOR(", current CS2 version: unreadable. Leerware might not function as normal.");
 	}
 
 	L_PRINT(LOG_NONE) << L::SetColor(LOG_COLOR_FORE_CYAN | LOG_COLOR_FORE_INTENSITY) << CS_XOR("Leerware initialization completed, version: ") << CS_STRINGIFY(CS_VERSION);
