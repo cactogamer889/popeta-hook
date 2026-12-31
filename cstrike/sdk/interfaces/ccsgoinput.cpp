@@ -42,8 +42,10 @@ CUserCmd* CCSGOInput::GetUserCmd()
 		return nullptr;
 
 	using GetUserCmdBaseFn = void*(__fastcall*)(void*, int);
+	// pattern comeca em `48 8B 0D disp E8 rel` (@+0x7); nPre=0x8 aponta p/ rel32
+	// da call p/ RVA 0x9449D0. 0xB lia lixo como endereco -> crash ao entrar.
 	static auto get_user_cmd_base = reinterpret_cast<GetUserCmdBaseFn>(
-		MEM::GetAbsoluteAddress(MEM::FindPattern(CLIENT_DLL, "48 8B 0D ? ? ? ? E8 ? ? ? ? 4C 8B F0 48 85 C0 74 ? 33 F6 8D 4F F8"), 0xB, 0));
+		MEM::GetAbsoluteAddress(MEM::FindPattern(CLIENT_DLL, "48 8B 0D ? ? ? ? E8 ? ? ? ? 4C 8B F0 48 85 C0 74 ? 33 F6 8D 4F F8"), 0x8, 0));
 	if (!get_user_cmd_base)
 		return nullptr;
 
