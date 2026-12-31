@@ -5,14 +5,16 @@
 
 CUserCmd* CCSGOInput::GetUserCmd()
 {
-	// GetUserCmd (call-sites atuais): get_command_index(out) -> index-1
-	// -> get_user_cmd_base(cmd_base_global, index) -> sequence @base+0x5910
-	// -> get_user_cmd(controller, sequence). O antigo tratava get_usercmd_base
-	// (SetupCmd) como unsigned(controller): commandNumber lixo -> pCmd nulo/lixo
-	// em CreateMove, matando TODAS as features de movimento.
-	// Os 3 call-sites SILENTWARE (14202) nao casam mais na DLL atual
-	// (16/12/2026); equivalentes achados via xrefs p/ 0x944840/0x9449D0/0x944800
-	// e conferidos 1x cada: global RVA 0x221EC70, seq @+0x5910.
+	// GetUserCmd: get_command_index(out) -> index-1 -> get_usercmd_base
+	// (dump cs2sdkpattern: "GetUserCmdSequence/SetupCmd", le seq @base+0x5910)
+	// -> AutoMakeUserCmd (dump: "get_usercmd/GetControllerCmd", valida seq).
+	// O antigo tratava get_usercmd_base como unsigned(controller):
+	// commandNumber lixo -> pCmd nulo/lixo em CreateMove, matando tudo.
+	// Os call-sites SILENTWARE sumiram na DLL atual; o dump so expoe as
+	// funcoes AutoMakeUserCmd/get_usercmd_base e o manager 0x944840.
+	// O cmd_base global (RVA 0x221EC70) e o getter por indice 0x9449D0
+	// nao tem entrada no dump: resolvidos via GetUserCmdManager (0x944840),
+	// que le esse global em [rip+0x18da405].
 	auto controller = CCSPlayerController::GetLocalPlayerController();
 	if (!controller)
 		return nullptr;
@@ -29,8 +31,13 @@ CUserCmd* CCSGOInput::GetUserCmd()
 	if (command_index == -1)
 		command_index = 0xFFFFFFFF;
 
+	// manager 0x944840: `mov r14,[rip+...] @+0x24` = cmd_base global.
+	// ResolveRelativeAddress(fn+0x24,3,7) -> endereco do ponteiro global.
+	static auto fnGetUserCmdManager = MEM::FindPattern(CLIENT_DLL, "41 56 41 57 48 83 EC 48 48 8D 54 24 68 E8 4E DB");
+	if (!fnGetUserCmdManager)
+		return nullptr;
 	static void* cmd_base_address = *reinterpret_cast<void**>(
-		MEM::ResolveRelativeAddress(MEM::FindPattern(CLIENT_DLL, "48 8B 0D ? ? ? ? E8 ? ? ? ? 48 8B CF 4C 8B F8 44 8B B0 10 59 00 00"), 0x3, 0x7));
+		MEM::ResolveRelativeAddress(fnGetUserCmdManager + 0x24, 0x3, 0x7));
 	if (!cmd_base_address)
 		return nullptr;
 
@@ -44,11 +51,12 @@ CUserCmd* CCSGOInput::GetUserCmd()
 	if (!user_cmd_base)
 		return nullptr;
 
+	// dump get_usercmd_base le seq em [base+0x5910]; aqui lemos direto.
 	DWORD sequence_number = *reinterpret_cast<DWORD*>(reinterpret_cast<std::uintptr_t>(user_cmd_base) + 0x5910);
 
 	using GetUserCmdFn = CUserCmd*(__fastcall*)(void*, DWORD);
 	static auto get_user_cmd = reinterpret_cast<GetUserCmdFn>(
-		MEM::GetAbsoluteAddress(MEM::FindPattern(CLIENT_DLL, "8B D7 49 8B CE E8 ? ? ? ? 48 85 C0 74 ? 83 B8 88 00 00 00 00"), 5, 0));
+		MEM::FindPattern(CLIENT_DLL, "40 53 48 83 EC 20 8B DA E8 ? ? ? ? 4C 8B C0"));
 	if (!get_user_cmd)
 		return nullptr;
 
