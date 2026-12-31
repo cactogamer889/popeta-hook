@@ -339,7 +339,15 @@ bool CS_FASTCALL H::CreateMove(CCSGOInput* pInput, int nSlot, float flInputSampl
 		SDK::LocalPawn = nullptr;
 		return bResult;
 	}
-	SDK::LocalPawn = I::GameResourceService->pGameEntitySystem->Get<C_CSPlayerPawn>(SDK::LocalController->GetPawnHandle());
+	// predicted pawn primeiro (SILENTWARE CreateMove): GetPawnHandle sozinho pode
+	// apontar pro pawn nao-preditado; fallback p/ m_hPawn quando predicted invalido.
+	{
+		const auto hPredicted = SDK::LocalController->GetPredictedPawnHandle();
+		if (hPredicted.IsValid())
+			SDK::LocalPawn = I::GameResourceService->pGameEntitySystem->Get<C_CSPlayerPawn>(hPredicted);
+	}
+	if (SDK::LocalPawn == nullptr)
+		SDK::LocalPawn = I::GameResourceService->pGameEntitySystem->Get<C_CSPlayerPawn>(SDK::LocalController->GetPawnHandle());
 	if (SDK::LocalPawn == nullptr)
 		return bResult;
 	// botox create_move.cpp:150 — so opera com pawn vivo (IsEntityAlive) e weapon services validos

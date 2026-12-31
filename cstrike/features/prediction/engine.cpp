@@ -23,7 +23,21 @@ void CPredictionSystem::RunPrediction(CNetworkGameClient* pNetworkGameClient, in
 
 void CPredictionSystem::Begin(CCSGOInput* pInput, CUserCmd* pUserCmd)
 {
-	// DESABILITADO: vtable 39/26/40 crasham neste build; PostPrediction (End) segue ativo
+	// Prediction completa segue DESLIGADA (vtable 39/26/40 crasham neste build),
+	// mas Begin marca bHasBegun e salva flags/tickbase: End() roda PostPrediction
+	// (BunnyHop/EdgeJump) sem restaurar GlobalVars a partir de dado zerado.
+	// Era isso que matava o bhop: End retornava em !bHasBegun antes do PostPrediction.
+	this->predictionData = {};
+	if (!SDK::LocalPawn || !SDK::LocalController)
+	{
+		this->bHasBegun = true;
+		return;
+	}
+	predictionData.nFlags = SDK::LocalPawn->GetFlags();
+	if (I::GlobalVars)
+		predictionData.nTickCount = I::GlobalVars->nTickCount;
+	predictionData.nTickBase = SDK::LocalController->GetTickBase();
+	this->bHasBegun = true;
 	return;
 
 	if (!I::GlobalVars || !SDK::LocalPawn || !SDK::LocalController || !SDK::LocalController->IsPawnAlive())
@@ -84,17 +98,17 @@ void CPredictionSystem::Begin(CCSGOInput* pInput, CUserCmd* pUserCmd)
 
 void CPredictionSystem::End(CCSGOInput* pInput, CUserCmd* pUserCmd)
 {
-	// Begin retorna cedo (desabilitado): predictionData esta zerada; nunca restaurar
-	// GlobalVars/tickbase sem um Begin que os tenha salvo. So PostPrediction roda.
+	// PostPrediction roda sempre (Begin salva flags): bhop/edgejump nao dependem
+	// da prediction completa, so do GetOldFlags salvo no Begin.
+	if (pUserCmd != nullptr && SDK::LocalController != nullptr && SDK::LocalPawn != nullptr)
+		F::MISC::MOVEMENT::PostPrediction(pUserCmd, pUserCmd->csgoUserCmd.pBaseCmd, SDK::LocalController, SDK::LocalPawn);
+
 	if (!this->bHasBegun)
 		return;
 	this->bHasBegun = false;
 
 	if (!I::GlobalVars || !SDK::LocalPawn || !SDK::LocalController || !SDK::LocalController->IsPawnAlive())
 		return;
-
-	// run movement features
-	F::MISC::MOVEMENT::PostPrediction(pUserCmd, pUserCmd->csgoUserCmd.pBaseCmd, SDK::LocalController, SDK::LocalPawn);
 
 	if (this->nLastSequence == I::GlobalVars->nCurrentTick)
 		return;
