@@ -44,8 +44,8 @@ namespace CRC
 			return;
 
 		pCmd->nButtons.nValue = savedData.nButtons.nValue;
-		pCmd->nButtons.nValueChanged = savedData.nButtons.nValueChanged;
-		pCmd->nButtons.nValueScroll = savedData.nButtons.nValueScroll;
+		pCmd->nButtons.nButtonsQueuedChange = savedData.nButtons.nValueChanged;
+		// scroll do PB não tem slot no CUserCmd novo (0x440) — descartado no restore
 
 		if (pBaseCmd->pViewAngles != nullptr)
 			pBaseCmd->pViewAngles->angValue = savedData.angView;
@@ -96,4 +96,3 @@ namespace CRC
 		return false;
 	}
 }
-

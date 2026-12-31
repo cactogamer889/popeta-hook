@@ -44,7 +44,7 @@ namespace PATTERNS
 	const char* const SET_MATERIAL_SHADER_TYPE = "48 89 5C 24 10 48 89 6C 24 18 56 57 41 54 41 56 41 57 48 81";
 	const char* const SET_MATERIAL_FUNCTION = "48 89 5C 24 ? 48 89 6C 24 ? 56 57 41 54 41 56 41 57 48 83 EC ? 0F B6 01 45 0F B6 F9 8B 2A 48 8B F9";
 
-	// cs2-universal-offsets build14201 directs (disasm-verified): GetUserCmdSequence = manager()+0x5910; GetControllerCmd = slot lookup seq%150*0x98
+	// build 14202 cs2-sdk cusercmd.h: GetUserCmdSequence = manager()+0x5910; GetControllerCmd = slot lookup seq%150*0x440 (stride 1088)
 	const char* const GET_COMMAND_INDEX_CALL = "48 83 EC 28 E8 ? ? ? ? 8B 80 10 59 00 00 48";
 	const char* const GET_USER_CMD_BASE_CALL = "40 53 48 83 EC 20 8B DA E8 ? ? ? ? 4C 8B C0";
 	const char* const GET_USER_CMD_BASE_OFFSET = "48 83 EC 28 E8 ? ? ? ? 8B 80 10 59 00 00 48";

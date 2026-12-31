@@ -388,22 +388,39 @@ static_assert(sizeof(CCSGOUserCmdPB) == 0x48);
 struct CInButtonState
 {
 public:
-	MEM_PAD(0x8); // 0x0 VTABLE
-	std::uint64_t nValue; // 0x8
-	std::uint64_t nValueChanged; // 0x10
-	std::uint64_t nValueScroll; // 0x18
+	// build 14202 (cs2-sdk engine/cusercmd.h): slot head @0x0, sem vtable.
+	// nValueChanged/nValueScroll são aliases legados dos slots reais queuedDown/queuedChange
+	// (o código antigo lia/escrevia esses nomes; os unions mantêm compat sem tocar nos call sites).
+	std::uint64_t nValue; // 0x00 pressed (down) mask
+	union
+	{
+		std::uint64_t nButtonsQueuedDown; // 0x08 bits forçados DOWN neste cmd (subtick)
+		std::uint64_t nValueChanged; // nome legado -> mesmo slot
+	};
+	union
+	{
+		std::uint64_t nButtonsQueuedChange; // 0x10 bits que MUDARAM neste cmd (gate subtick)
+		std::uint64_t nValueScroll; // nome legado -> mesmo slot
+	};
 };
-static_assert(sizeof(CInButtonState) == 0x20);
+static_assert(sizeof(CInButtonState) == 0x18);
 
 class CUserCmd
 {
 public:
-	// @source: botox valve/structs/c_user_cmd.h:244-268 (slot stride 0x98, só o head mapeado)
-	MEM_PAD(0x8); // 0x0
-	std::uint32_t nCommandNumber; // 0x8
-	CCSGOUserCmdPB csgoUserCmd; // 0x10
-	CInButtonState nButtons; // 0x58
-	MEM_PAD(0x20); // 0x78..0x98 restante do slot (não mapeado)
+	// @source: build 14202 cs2-sdk engine/cusercmd.h — slot do ring 0x440 (o layout 0x98/botox estava defasado:
+	// csgoUserCmd@0x10 media lixo e pBaseCmd lia m_pSubtickData como ponteiro — subtick/PB quebrados)
+	CInButtonState nButtons; // 0x00 (pressed@0, queuedDown@8, queuedChange@0x10)
+	QAngle_t angViewAngles; // 0x18 pitch/yaw/roll resolvidos do cmd
+	MEM_PAD(0x8); // 0x24..0x2C
+	std::int32_t nSubtickCount; // 0x2C
+	void* pSubtickData; // 0x30 dados dos subtick move-steps do slot
+	MEM_PAD(0x38); // 0x38..0x70
+	CCSGOUserCmdPB csgoUserCmd; // 0x70 protobuf embutido (0x48)
+	MEM_PAD(0x378); // 0xB8..0x430
+	float flMouseDX; // 0x430
+	float flMouseDY; // 0x434
+	MEM_PAD(0x8); // 0x438..0x440 fim do slot
 
 	CCSGOInputHistoryEntryPB* GetInputHistoryEntry(int nIndex)
 	{
@@ -460,7 +477,7 @@ public:
 	{
 		const bool bHeld = (nButtons.nValue & button) != 0;
 		if (bHeld != down)
-			nButtons.nValueChanged ^= button;
+			nButtons.nButtonsQueuedChange ^= button;
 		if (down)
 			nButtons.nValue |= button;
 		else
@@ -475,7 +492,7 @@ public:
 		if (!pBase || !pBase->pInButtonState)
 			return;
 		CInButtonStatePB* pPb = pBase->pInButtonState;
-		const std::uint64_t values[3] = { nButtons.nValue, nButtons.nValueChanged, nButtons.nValueScroll };
+		const std::uint64_t values[3] = { nButtons.nValue, nButtons.nButtonsQueuedChange, 0 };
 		std::uint64_t* fields[3] = { &pPb->nValue, &pPb->nValueChanged, &pPb->nValueScroll };
 		for (int i = 0; i < 3; i++)
 		{
@@ -502,7 +519,6 @@ public:
 		}
 	}
 };
-static_assert(sizeof(CUserCmd) == 0x98);
-static_assert(offsetof(CUserCmd, nCommandNumber) == 0x8);
-static_assert(offsetof(CUserCmd, csgoUserCmd) == 0x10);
-static_assert(offsetof(CUserCmd, nButtons) == 0x58);
+static_assert(sizeof(CUserCmd) == 0x440);
+static_assert(offsetof(CUserCmd, csgoUserCmd) == 0x70);
+static_assert(offsetof(CUserCmd, nButtons) == 0x0);
