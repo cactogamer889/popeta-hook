@@ -1240,7 +1240,7 @@ public:
 	void CalculateWorldSpaceBones(EBoneFlags mask)
 	{
 		using fCalculateWorldSpaceBones = void(CS_FASTCALL*)(CSkeletonInstance*, unsigned int);
-		static auto oCalculateWorldSpaceBones = reinterpret_cast<fCalculateWorldSpaceBones>((MEM::GetAbsoluteAddress(MEM::FindPattern(CLIENT_DLL, PATTERNS::CALC_WORLD_SPACE_BONES_CALL), 0x1)));
+		static auto oCalculateWorldSpaceBones = reinterpret_cast<fCalculateWorldSpaceBones>(MEM::FindPattern(CLIENT_DLL, PATTERNS::CALC_WORLD_SPACE_BONES_CALL));
 		oCalculateWorldSpaceBones(this, mask);
 	}
 };

@@ -147,10 +147,10 @@ L_PRINT(LOG_INFO) << CS_XOR("\"LevelInit\" hook has been created");
 	L_PRINT(LOG_INFO) << CS_XOR("\"RenderBatchList\" hook has been created");
 
 	// [GROUP 3]
-	if (!hkDrawScopeOverlay.Create(MEM::GetAbsoluteAddress(MEM::FindPattern(CLIENT_DLL, PATTERNS::DRAW_SCOPE_OVERLAY_CALL), 0x1), reinterpret_cast<void*>(&DrawScopeOverlay)))
+	if (!hkDrawScopeOverlay.Create(MEM::FindPattern(CLIENT_DLL, PATTERNS::DRAW_SCOPE_OVERLAY_CALL), reinterpret_cast<void*>(&DrawScopeOverlay)))
 		return false;
 	L_PRINT(LOG_INFO) << CS_XOR("\"DrawScopeOverlay\" hook has been created");
-	if (!hkGetFOV.Create(MEM::GetAbsoluteAddress(MEM::FindPattern(CLIENT_DLL, PATTERNS::GET_FOV_CALL), 0x1), reinterpret_cast<void*>(&GetFOV)))
+	if (!hkGetFOV.Create(MEM::FindPattern(CLIENT_DLL, PATTERNS::GET_FOV_CALL), reinterpret_cast<void*>(&GetFOV)))
 		return false;
 	L_PRINT(LOG_INFO) << CS_XOR("\"GetFOV\" hook has been created");
 	if (!hkOnAddEntity.Create(MEM::FindPattern(CLIENT_DLL, PATTERNS::ON_ADD_ENTITY), reinterpret_cast<void*>(&OnAddEntity)))
