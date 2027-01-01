@@ -154,6 +154,16 @@ bool I::Setup()
 	DxgiSwapChain = *reinterpret_cast<IDXGISwapChain**>(next + 0x170);
 	bSuccess &= (DxgiSwapChain != nullptr);
 
+	// swapchain real do rendersystemdx11: fonte dos enderecos Present/ResizeBuffers.
+	// dummy swapchain (abaixo) e so fallback; se falhar, vtable real ja resolve.
+	if (DxgiSwapChain != nullptr)
+	{
+		void** vmt = *reinterpret_cast<void***>(DxgiSwapChain);
+		PresentAddress = vmt[8];
+		ResizeBuffersAddress = vmt[13];
+		L_PRINT(LOG_INFO) << CS_XOR("d3d11 real swapchain vtable resolved");
+	}
+
 	// grab's d3d11 interfaces for later use
 	if (DxgiSwapChain != nullptr)
 	{
@@ -206,7 +216,8 @@ bool I::Setup()
 		IDXGISwapChain* pDummy = nullptr;
 		ID3D11Device* pDev = nullptr;
 		ID3D11DeviceContext* pCtx = nullptr;
-		if (SUCCEEDED(D3D11CreateDeviceAndSwapChain(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, 0, featureLevels, 2, D3D11_SDK_VERSION, &sd, &pDummy, &pDev, &featureLevel, &pCtx)) && pDummy)
+		const HRESULT hrDummy = D3D11CreateDeviceAndSwapChain(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, 0, featureLevels, 2, D3D11_SDK_VERSION, &sd, &pDummy, &pDev, &featureLevel, &pCtx);
+		if (SUCCEEDED(hrDummy) && pDummy)
 		{
 			void** vmt = *reinterpret_cast<void***>(pDummy);
 			PresentAddress = vmt[8];
@@ -234,7 +245,7 @@ bool I::Setup()
 		}
 		else
 		{
-			L_PRINT(LOG_WARNING) << CS_XOR("dummy swapchain failed, d3d hooks unavailable");
+			L_PRINT(LOG_WARNING) << CS_XOR("dummy swapchain failed (hr=0x") << L::AddFlags(LOG_MODE_INT_SHOWBASE | LOG_MODE_INT_FORMAT_HEX) << static_cast<unsigned long>(hrDummy) << CS_XOR("), keeping real swapchain vtable if resolved");
 		}
 		if (dummy_hwnd) DestroyWindow(dummy_hwnd);
 		UnregisterClassA(wc.lpszClassName, wc.hInstance);
